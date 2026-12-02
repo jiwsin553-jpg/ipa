@@ -1,0 +1,116 @@
+﻿name: iOS Build
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, master ]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PROJECT: BznWater.xcodeproj
+  SCHEME: BznWater
+
+jobs:
+  # ---------------------------------------------------------------------------
+  # 1. Compila para o simulador e roda os testes do HydrationPlanner.
+  #    Nao exige conta Apple nem certificado.
+  # ---------------------------------------------------------------------------
+  test:
+    name: Build + tests (simulator)
+    runs-on: macos-14
+    timeout-minutes: 40
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Toolchain
+        run: |
+          xcodebuild -version
+          xcodebuild -project "$PROJECT" -list
+
+      - name: Run tests
+        run: |
+          set -euo pipefail
+          xcodebuild test \
+            -project "$PROJECT" \
+            -scheme "$SCHEME" \
+            -destination 'platform=iOS Simulator,name=iPhone 15' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: build/Logs/Test/*.xcresult
+          if-no-files-found: ignore
+
+  # ---------------------------------------------------------------------------
+  # 2. Compila para dispositivo sem assinatura e empacota o .ipa.
+  #    Serve para Sideloadly / AltStore assinarem com a sua conta Apple.
+  # ---------------------------------------------------------------------------
+  unsigned-ipa:
+    name: Unsigned IPA (device)
+    runs-on: macos-14
+    needs: test
+    timeout-minutes: 40
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Build for device without signing
+        run: |
+          set -euo pipefail
+          xcodebuild build \
+            -project "$PROJECT" \
+            -scheme "$SCHEME" \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            ENABLE_BITCODE=NO
+
+      - name: Package IPA
+        run: |
+          set -euo pipefail
+          APP="build/Build/Products/Release-iphoneos/BznWater.app"
+          if [ ! -d "$APP" ]; then
+            echo "::error::BznWater.app was not produced."
+            find build -maxdepth 5 -type d \( -name '*.app' -o -name '*.appex' \) || true
+            exit 1
+          fi
+
+          if [ ! -d "$APP/PlugIns/BznWaterWidget.appex" ]; then
+            echo "::warning::Widget extension was not embedded in the app bundle."
+          fi
+
+          rm -rf Payload dist
+          mkdir -p Payload dist
+          cp -R "$APP" Payload/
+          ditto -c -k --sequesterRsrc --keepParent Payload "dist/BznWater-unsigned.ipa"
+
+          shasum -a 256 dist/BznWater-unsigned.ipa | tee dist/SHA256.txt
+          echo "--- conteudo ---"
+          unzip -l dist/BznWater-unsigned.ipa | head -40
+          echo "--- tamanho ---"
+          du -h dist/BznWater-unsigned.ipa
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: BznWater-unsigned-ipa
+          path: dist/
+          if-no-files-found: error
+          retention-days: 30

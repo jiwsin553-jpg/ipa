@@ -1,0 +1,819 @@
+﻿// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		3A0000000000000000000001 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A0000000000000000000001 /* Theme.swift */; };
+		3A0000000000000000000002 /* Formatters.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A0000000000000000000002 /* Formatters.swift */; };
+		3A0000000000000000000003 /* Settings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A0000000000000000000003 /* Settings.swift */; };
+		3A0000000000000000000004 /* HydrationPlan.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A0000000000000000000004 /* HydrationPlan.swift */; };
+		3A0000000000000000000005 /* HydrationPlanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A0000000000000000000005 /* HydrationPlanner.swift */; };
+		3A0000000000000000000006 /* Haptics.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A0000000000000000000006 /* Haptics.swift */; };
+		3A0000000000000000000007 /* NotificationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A0000000000000000000007 /* NotificationService.swift */; };
+		3A0000000000000000000008 /* HealthKitService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A0000000000000000000008 /* HealthKitService.swift */; };
+		3A0000000000000000000009 /* LiveActivityService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A0000000000000000000009 /* LiveActivityService.swift */; };
+		3A000000000000000000000A /* PersistenceController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A000000000000000000000A /* PersistenceController.swift */; };
+		3A000000000000000000000B /* AppModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A000000000000000000000B /* AppModel.swift */; };
+		3A000000000000000000000C /* Components.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A000000000000000000000C /* Components.swift */; };
+		3A000000000000000000000D /* DashboardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A000000000000000000000D /* DashboardView.swift */; };
+		3A000000000000000000000E /* QuickLogSheets.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A000000000000000000000E /* QuickLogSheets.swift */; };
+		3A000000000000000000000F /* PlanningView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A000000000000000000000F /* PlanningView.swift */; };
+		3A0000000000000000000010 /* WorkoutView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A0000000000000000000010 /* WorkoutView.swift */; };
+		3A0000000000000000000011 /* HistoryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A0000000000000000000011 /* HistoryView.swift */; };
+		3A0000000000000000000012 /* ProfileView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A0000000000000000000012 /* ProfileView.swift */; };
+		3A0000000000000000000013 /* SettingsSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A0000000000000000000013 /* SettingsSheet.swift */; };
+		3A0000000000000000000014 /* OnboardingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A0000000000000000000014 /* OnboardingView.swift */; };
+		3A0000000000000000000015 /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A0000000000000000000015 /* RootView.swift */; };
+		3A0000000000000000000016 /* BznWaterApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A0000000000000000000016 /* BznWaterApp.swift */; };
+		3A0000000000000000000017 /* AppRouter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A0000000000000000000017 /* AppRouter.swift */; };
+		3A0000000000000000000018 /* BznIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A0000000000000000000018 /* BznIntents.swift */; };
+		3A0000000000000000000019 /* WidgetBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A0000000000000000000019 /* WidgetBridge.swift */; };
+		3A000000000000000000001A /* BznStepAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A000000000000000000001A /* BznStepAttributes.swift */; };
+		3A000000000000000000001B /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 2A000000000000000000001B /* Assets.xcassets */; };
+		3A000000000000000000001C /* BznWaterWidget.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = 2A0000000000000000000051 /* BznWaterWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		3A000000000000000000001D /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 2A000000000000000000001E /* PrivacyInfo.xcprivacy */; };
+		3A000000000000000000001E /* BznDrop.wav in Resources */ = {isa = PBXBuildFile; fileRef = 2A000000000000000000001F /* BznDrop.wav */; };
+		3A0000000000000000000036 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 2A000000000000000000001E /* PrivacyInfo.xcprivacy */; };
+		3A0000000000000000000030 /* BznWaterWidgetBundle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A0000000000000000000030 /* BznWaterWidgetBundle.swift */; };
+		3A0000000000000000000031 /* BznWaterWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A0000000000000000000031 /* BznWaterWidget.swift */; };
+		3A0000000000000000000032 /* WidgetTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A0000000000000000000032 /* WidgetTheme.swift */; };
+		3A0000000000000000000033 /* BznStepAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A000000000000000000001A /* BznStepAttributes.swift */; };
+		3A0000000000000000000034 /* WidgetBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A0000000000000000000019 /* WidgetBridge.swift */; };
+		3A0000000000000000000040 /* HydrationPlannerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A0000000000000000000040 /* HydrationPlannerTests.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		8A0000000000000000000002 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 1A0000000000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 5A0000000000000000000002;
+			remoteInfo = BznWaterWidget;
+		};
+		8A0000000000000000000012 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 1A0000000000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 5A0000000000000000000001;
+			remoteInfo = BznWater;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		4A0000000000000000000004 /* Embed App Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				3A000000000000000000001C /* BznWaterWidget.appex in Embed App Extensions */,
+			);
+			name = "Embed App Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		2A0000000000000000000001 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
+		2A0000000000000000000002 /* Formatters.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Formatters.swift; sourceTree = "<group>"; };
+		2A0000000000000000000003 /* Settings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Settings.swift; sourceTree = "<group>"; };
+		2A0000000000000000000004 /* HydrationPlan.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HydrationPlan.swift; sourceTree = "<group>"; };
+		2A0000000000000000000005 /* HydrationPlanner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HydrationPlanner.swift; sourceTree = "<group>"; };
+		2A0000000000000000000006 /* Haptics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Haptics.swift; sourceTree = "<group>"; };
+		2A0000000000000000000007 /* NotificationService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationService.swift; sourceTree = "<group>"; };
+		2A0000000000000000000008 /* HealthKitService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HealthKitService.swift; sourceTree = "<group>"; };
+		2A0000000000000000000009 /* LiveActivityService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveActivityService.swift; sourceTree = "<group>"; };
+		2A000000000000000000000A /* PersistenceController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PersistenceController.swift; sourceTree = "<group>"; };
+		2A000000000000000000000B /* AppModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModel.swift; sourceTree = "<group>"; };
+		2A000000000000000000000C /* Components.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Components.swift; sourceTree = "<group>"; };
+		2A000000000000000000000D /* DashboardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DashboardView.swift; sourceTree = "<group>"; };
+		2A000000000000000000000E /* QuickLogSheets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuickLogSheets.swift; sourceTree = "<group>"; };
+		2A000000000000000000000F /* PlanningView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlanningView.swift; sourceTree = "<group>"; };
+		2A0000000000000000000010 /* WorkoutView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutView.swift; sourceTree = "<group>"; };
+		2A0000000000000000000011 /* HistoryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HistoryView.swift; sourceTree = "<group>"; };
+		2A0000000000000000000012 /* ProfileView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileView.swift; sourceTree = "<group>"; };
+		2A0000000000000000000013 /* SettingsSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsSheet.swift; sourceTree = "<group>"; };
+		2A0000000000000000000014 /* OnboardingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingView.swift; sourceTree = "<group>"; };
+		2A0000000000000000000015 /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
+		2A0000000000000000000016 /* BznWaterApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BznWaterApp.swift; sourceTree = "<group>"; };
+		2A0000000000000000000017 /* AppRouter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppRouter.swift; sourceTree = "<group>"; };
+		2A0000000000000000000018 /* BznIntents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BznIntents.swift; sourceTree = "<group>"; };
+		2A0000000000000000000019 /* WidgetBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetBridge.swift; sourceTree = "<group>"; };
+		2A000000000000000000001A /* BznStepAttributes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BznStepAttributes.swift; sourceTree = "<group>"; };
+		2A000000000000000000001B /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		2A000000000000000000001C /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		2A000000000000000000001D /* BznWater.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = BznWater.entitlements; sourceTree = "<group>"; };
+		2A000000000000000000001E /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		2A000000000000000000001F /* BznDrop.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = BznDrop.wav; sourceTree = "<group>"; };
+		2A0000000000000000000030 /* BznWaterWidgetBundle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BznWaterWidgetBundle.swift; sourceTree = "<group>"; };
+		2A0000000000000000000031 /* BznWaterWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BznWaterWidget.swift; sourceTree = "<group>"; };
+		2A0000000000000000000032 /* WidgetTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetTheme.swift; sourceTree = "<group>"; };
+		2A0000000000000000000033 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		2A0000000000000000000034 /* BznWaterWidget.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = BznWaterWidget.entitlements; sourceTree = "<group>"; };
+		2A0000000000000000000040 /* HydrationPlannerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HydrationPlannerTests.swift; sourceTree = "<group>"; };
+		2A0000000000000000000050 /* BznWater.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = BznWater.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		2A0000000000000000000051 /* BznWaterWidget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = BznWaterWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		2A0000000000000000000052 /* BznWaterTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = BznWaterTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		4A0000000000000000000002 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		4A0000000000000000000012 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		4A0000000000000000000022 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		1A0000000000000000000002 = {
+			isa = PBXGroup;
+			children = (
+				1A0000000000000000000010 /* BznWater */,
+				1A000000000000000000001C /* BznWaterWidget */,
+				1A000000000000000000001D /* BznWaterTests */,
+				1A0000000000000000000003 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		1A0000000000000000000003 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				2A0000000000000000000050 /* BznWater.app */,
+				2A0000000000000000000051 /* BznWaterWidget.appex */,
+				2A0000000000000000000052 /* BznWaterTests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		1A0000000000000000000010 /* BznWater */ = {
+			isa = PBXGroup;
+			children = (
+				1A0000000000000000000011 /* App */,
+				1A0000000000000000000012 /* Core */,
+				1A0000000000000000000013 /* Models */,
+				1A0000000000000000000014 /* Services */,
+				1A0000000000000000000015 /* Persistence */,
+				1A0000000000000000000016 /* ViewModels */,
+				1A0000000000000000000017 /* Views */,
+				1A0000000000000000000018 /* Shared */,
+				1A0000000000000000000019 /* AppIntents */,
+				1A000000000000000000001A /* Resources */,
+				1A000000000000000000001B /* Support */,
+			);
+			path = BznWater;
+			sourceTree = "<group>";
+		};
+		1A0000000000000000000011 /* App */ = {
+			isa = PBXGroup;
+			children = (
+				2A0000000000000000000016 /* BznWaterApp.swift */,
+				2A0000000000000000000015 /* RootView.swift */,
+				2A0000000000000000000017 /* AppRouter.swift */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+		1A0000000000000000000012 /* Core */ = {
+			isa = PBXGroup;
+			children = (
+				2A0000000000000000000001 /* Theme.swift */,
+				2A0000000000000000000002 /* Formatters.swift */,
+			);
+			path = Core;
+			sourceTree = "<group>";
+		};
+		1A0000000000000000000013 /* Models */ = {
+			isa = PBXGroup;
+			children = (
+				2A0000000000000000000003 /* Settings.swift */,
+				2A0000000000000000000004 /* HydrationPlan.swift */,
+			);
+			path = Models;
+			sourceTree = "<group>";
+		};
+		1A0000000000000000000014 /* Services */ = {
+			isa = PBXGroup;
+			children = (
+				2A0000000000000000000005 /* HydrationPlanner.swift */,
+				2A0000000000000000000006 /* Haptics.swift */,
+				2A0000000000000000000007 /* NotificationService.swift */,
+				2A0000000000000000000008 /* HealthKitService.swift */,
+				2A0000000000000000000009 /* LiveActivityService.swift */,
+			);
+			path = Services;
+			sourceTree = "<group>";
+		};
+		1A0000000000000000000015 /* Persistence */ = {
+			isa = PBXGroup;
+			children = (
+				2A000000000000000000000A /* PersistenceController.swift */,
+			);
+			path = Persistence;
+			sourceTree = "<group>";
+		};
+		1A0000000000000000000016 /* ViewModels */ = {
+			isa = PBXGroup;
+			children = (
+				2A000000000000000000000B /* AppModel.swift */,
+			);
+			path = ViewModels;
+			sourceTree = "<group>";
+		};
+		1A0000000000000000000017 /* Views */ = {
+			isa = PBXGroup;
+			children = (
+				2A000000000000000000000C /* Components.swift */,
+				2A000000000000000000000D /* DashboardView.swift */,
+				2A000000000000000000000E /* QuickLogSheets.swift */,
+				2A000000000000000000000F /* PlanningView.swift */,
+				2A0000000000000000000010 /* WorkoutView.swift */,
+				2A0000000000000000000011 /* HistoryView.swift */,
+				2A0000000000000000000012 /* ProfileView.swift */,
+				2A0000000000000000000013 /* SettingsSheet.swift */,
+				2A0000000000000000000014 /* OnboardingView.swift */,
+			);
+			path = Views;
+			sourceTree = "<group>";
+		};
+		1A0000000000000000000018 /* Shared */ = {
+			isa = PBXGroup;
+			children = (
+				2A0000000000000000000019 /* WidgetBridge.swift */,
+				2A000000000000000000001A /* BznStepAttributes.swift */,
+			);
+			path = Shared;
+			sourceTree = "<group>";
+		};
+		1A0000000000000000000019 /* AppIntents */ = {
+			isa = PBXGroup;
+			children = (
+				2A0000000000000000000018 /* BznIntents.swift */,
+			);
+			path = AppIntents;
+			sourceTree = "<group>";
+		};
+		1A000000000000000000001A /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				2A000000000000000000001B /* Assets.xcassets */,
+				2A000000000000000000001F /* BznDrop.wav */,
+			);
+			path = Resources;
+			sourceTree = "<group>";
+		};
+		1A000000000000000000001B /* Support */ = {
+			isa = PBXGroup;
+			children = (
+				2A000000000000000000001C /* Info.plist */,
+				2A000000000000000000001D /* BznWater.entitlements */,
+				2A000000000000000000001E /* PrivacyInfo.xcprivacy */,
+			);
+			path = Support;
+			sourceTree = "<group>";
+		};
+		1A000000000000000000001C /* BznWaterWidget */ = {
+			isa = PBXGroup;
+			children = (
+				2A0000000000000000000030 /* BznWaterWidgetBundle.swift */,
+				2A0000000000000000000031 /* BznWaterWidget.swift */,
+				2A0000000000000000000032 /* WidgetTheme.swift */,
+				2A0000000000000000000033 /* Info.plist */,
+				2A0000000000000000000034 /* BznWaterWidget.entitlements */,
+			);
+			path = BznWaterWidget;
+			sourceTree = "<group>";
+		};
+		1A000000000000000000001D /* BznWaterTests */ = {
+			isa = PBXGroup;
+			children = (
+				2A0000000000000000000040 /* HydrationPlannerTests.swift */,
+			);
+			path = BznWaterTests;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		5A0000000000000000000001 /* BznWater */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 6A0000000000000000000002 /* Build configuration list for PBXNativeTarget "BznWater" */;
+			buildPhases = (
+				4A0000000000000000000001 /* Sources */,
+				4A0000000000000000000002 /* Frameworks */,
+				4A0000000000000000000003 /* Resources */,
+				4A0000000000000000000004 /* Embed App Extensions */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				8A0000000000000000000001 /* PBXTargetDependency */,
+			);
+			name = BznWater;
+			productName = BznWater;
+			productReference = 2A0000000000000000000050 /* BznWater.app */;
+			productType = "com.apple.product-type.application";
+		};
+		5A0000000000000000000002 /* BznWaterWidget */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 6A0000000000000000000003 /* Build configuration list for PBXNativeTarget "BznWaterWidget" */;
+			buildPhases = (
+				4A0000000000000000000011 /* Sources */,
+				4A0000000000000000000012 /* Frameworks */,
+				4A0000000000000000000013 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = BznWaterWidget;
+			productName = BznWaterWidget;
+			productReference = 2A0000000000000000000051 /* BznWaterWidget.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		5A0000000000000000000003 /* BznWaterTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 6A0000000000000000000004 /* Build configuration list for PBXNativeTarget "BznWaterTests" */;
+			buildPhases = (
+				4A0000000000000000000021 /* Sources */,
+				4A0000000000000000000022 /* Frameworks */,
+				4A0000000000000000000023 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				8A0000000000000000000011 /* PBXTargetDependency */,
+			);
+			name = BznWaterTests;
+			productName = BznWaterTests;
+			productReference = 2A0000000000000000000052 /* BznWaterTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		1A0000000000000000000001 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 1500;
+				LastUpgradeCheck = 1500;
+				TargetAttributes = {
+					5A0000000000000000000001 = {
+						CreatedOnToolsVersion = 15.0;
+					};
+					5A0000000000000000000002 = {
+						CreatedOnToolsVersion = 15.0;
+					};
+					5A0000000000000000000003 = {
+						CreatedOnToolsVersion = 15.0;
+						TestTargetID = 5A0000000000000000000001;
+					};
+				};
+			};
+			buildConfigurationList = 6A0000000000000000000001 /* Build configuration list for PBXProject "BznWater" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+				"pt-BR",
+			);
+			mainGroup = 1A0000000000000000000002;
+			productRefGroup = 1A0000000000000000000003 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				5A0000000000000000000001 /* BznWater */,
+				5A0000000000000000000002 /* BznWaterWidget */,
+				5A0000000000000000000003 /* BznWaterTests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		4A0000000000000000000003 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				3A000000000000000000001B /* Assets.xcassets in Resources */,
+				3A000000000000000000001D /* PrivacyInfo.xcprivacy in Resources */,
+				3A000000000000000000001E /* BznDrop.wav in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		4A0000000000000000000013 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				3A0000000000000000000036 /* PrivacyInfo.xcprivacy in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		4A0000000000000000000023 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		4A0000000000000000000001 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				3A0000000000000000000016 /* BznWaterApp.swift in Sources */,
+				3A0000000000000000000015 /* RootView.swift in Sources */,
+				3A0000000000000000000017 /* AppRouter.swift in Sources */,
+				3A0000000000000000000001 /* Theme.swift in Sources */,
+				3A0000000000000000000002 /* Formatters.swift in Sources */,
+				3A0000000000000000000003 /* Settings.swift in Sources */,
+				3A0000000000000000000004 /* HydrationPlan.swift in Sources */,
+				3A0000000000000000000005 /* HydrationPlanner.swift in Sources */,
+				3A0000000000000000000006 /* Haptics.swift in Sources */,
+				3A0000000000000000000007 /* NotificationService.swift in Sources */,
+				3A0000000000000000000008 /* HealthKitService.swift in Sources */,
+				3A0000000000000000000009 /* LiveActivityService.swift in Sources */,
+				3A000000000000000000000A /* PersistenceController.swift in Sources */,
+				3A000000000000000000000B /* AppModel.swift in Sources */,
+				3A000000000000000000000C /* Components.swift in Sources */,
+				3A000000000000000000000D /* DashboardView.swift in Sources */,
+				3A000000000000000000000E /* QuickLogSheets.swift in Sources */,
+				3A000000000000000000000F /* PlanningView.swift in Sources */,
+				3A0000000000000000000010 /* WorkoutView.swift in Sources */,
+				3A0000000000000000000011 /* HistoryView.swift in Sources */,
+				3A0000000000000000000012 /* ProfileView.swift in Sources */,
+				3A0000000000000000000013 /* SettingsSheet.swift in Sources */,
+				3A0000000000000000000014 /* OnboardingView.swift in Sources */,
+				3A0000000000000000000018 /* BznIntents.swift in Sources */,
+				3A0000000000000000000019 /* WidgetBridge.swift in Sources */,
+				3A000000000000000000001A /* BznStepAttributes.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		4A0000000000000000000011 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				3A0000000000000000000030 /* BznWaterWidgetBundle.swift in Sources */,
+				3A0000000000000000000031 /* BznWaterWidget.swift in Sources */,
+				3A0000000000000000000032 /* WidgetTheme.swift in Sources */,
+				3A0000000000000000000033 /* BznStepAttributes.swift in Sources */,
+				3A0000000000000000000034 /* WidgetBridge.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		4A0000000000000000000021 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				3A0000000000000000000040 /* HydrationPlannerTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		8A0000000000000000000001 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 5A0000000000000000000002 /* BznWaterWidget */;
+			targetProxy = 8A0000000000000000000002 /* PBXContainerItemProxy */;
+		};
+		8A0000000000000000000011 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 5A0000000000000000000001 /* BznWater */;
+			targetProxy = 8A0000000000000000000012 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		7A0000000000000000000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"DEBUG=1",
+					"$(inherited)",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		7A0000000000000000000002 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		7A0000000000000000000011 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = BznWater/Support/BznWater.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_ASSET_PATHS = "";
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = BznWater/Support/Info.plist;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = NO;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.bzn.water;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		7A0000000000000000000012 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = BznWater/Support/BznWater.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_ASSET_PATHS = "";
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = BznWater/Support/Info.plist;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = NO;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.bzn.water;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		7A0000000000000000000021 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = BznWaterWidget/BznWaterWidget.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = BznWaterWidget/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "Bzn Water";
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.bzn.water.widget;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		7A0000000000000000000022 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = BznWaterWidget/BznWaterWidget.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = BznWaterWidget/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "Bzn Water";
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.bzn.water.widget;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		7A0000000000000000000031 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.bzn.water.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/BznWater.app/BznWater";
+			};
+			name = Debug;
+		};
+		7A0000000000000000000032 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.bzn.water.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/BznWater.app/BznWater";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		6A0000000000000000000001 /* Build configuration list for PBXProject "BznWater" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				7A0000000000000000000001 /* Debug */,
+				7A0000000000000000000002 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		6A0000000000000000000002 /* Build configuration list for PBXNativeTarget "BznWater" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				7A0000000000000000000011 /* Debug */,
+				7A0000000000000000000012 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		6A0000000000000000000003 /* Build configuration list for PBXNativeTarget "BznWaterWidget" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				7A0000000000000000000021 /* Debug */,
+				7A0000000000000000000022 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		6A0000000000000000000004 /* Build configuration list for PBXNativeTarget "BznWaterTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				7A0000000000000000000031 /* Debug */,
+				7A0000000000000000000032 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 1A0000000000000000000001 /* Project object */;
+}

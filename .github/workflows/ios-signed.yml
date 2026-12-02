@@ -1,0 +1,159 @@
+name: iOS Signed IPA
+
+# Gera um .ipa ASSINADO em macOS na nuvem, com assinatura automatica via
+# App Store Connect API Key (o Xcode baixa/cria os provisioning profiles).
+#
+# Secrets necessarios (Settings > Secrets and variables > Actions):
+#   BUILD_CERTIFICATE_BASE64   certificado .p12 exportado do Keychain, em base64
+#   P12_PASSWORD               senha definida ao exportar o .p12
+#   TEAM_ID                    Team ID (10 caracteres) da conta Apple Developer
+#   ASC_KEY_ID                 Key ID da App Store Connect API Key
+#   ASC_ISSUER_ID              Issuer ID da App Store Connect API Key
+#   ASC_PRIVATE_KEY_BASE64     arquivo AuthKey_XXXX.p8 em base64
+#   KEYCHAIN_PASSWORD          (opcional) senha do keychain temporario
+#
+# Veja README.md > "Assinatura no GitHub Actions".
+
+on:
+  workflow_dispatch:
+    inputs:
+      export_method:
+        description: "Metodo de exportacao"
+        type: choice
+        required: true
+        default: development
+        options:
+          - development
+          - ad-hoc
+          - app-store
+
+permissions:
+  contents: read
+
+env:
+  PROJECT: BznWater.xcodeproj
+  SCHEME: BznWater
+
+jobs:
+  signed-ipa:
+    name: Archive + export signed IPA
+    runs-on: macos-14
+    timeout-minutes: 50
+    env:
+      TEAM_ID: ${{ secrets.TEAM_ID }}
+      CERT_P12: ${{ secrets.BUILD_CERTIFICATE_BASE64 }}
+      CERT_PASSWORD: ${{ secrets.P12_PASSWORD }}
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY_BASE64 }}
+      KEYCHAIN_PASSWORD: ${{ secrets.KEYCHAIN_PASSWORD }}
+      EXPORT_METHOD: ${{ inputs.export_method }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Check required secrets
+        run: |
+          set -euo pipefail
+          missing=0
+          for name in TEAM_ID CERT_P12 CERT_PASSWORD ASC_KEY_ID ASC_ISSUER_ID ASC_PRIVATE_KEY; do
+            if [ -z "${!name:-}" ]; then
+              echo "::error::Secret ausente: $name"
+              missing=1
+            fi
+          done
+          if [ "$missing" -eq 1 ]; then
+            echo "Configure os secrets descritos no README.md antes de rodar este workflow."
+            exit 1
+          fi
+
+      - name: Import signing certificate
+        run: |
+          set -euo pipefail
+          KEYCHAIN="$RUNNER_TEMP/build.keychain-db"
+          PASS="${KEYCHAIN_PASSWORD:-build}"
+
+          security create-keychain -p "$PASS" "$KEYCHAIN"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN"
+          security unlock-keychain -p "$PASS" "$KEYCHAIN"
+          security list-keychains -d user -s "$KEYCHAIN" $(security list-keychains -d user | tr -d '"')
+
+          echo "$CERT_P12" | base64 --decode > "$RUNNER_TEMP/cert.p12"
+          security import "$RUNNER_TEMP/cert.p12" \
+            -k "$KEYCHAIN" \
+            -P "$CERT_PASSWORD" \
+            -T /usr/bin/codesign \
+            -T /usr/bin/security
+          security set-key-partition-list -S apple-tool:,apple:,codesign: \
+            -s -k "$PASS" "$KEYCHAIN"
+
+          echo "Identidades de assinatura disponiveis:"
+          security find-identity -v -p codesigning "$KEYCHAIN"
+
+      - name: Install App Store Connect API key
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/private_keys"
+          echo "$ASC_PRIVATE_KEY" | base64 --decode > "$HOME/private_keys/AuthKey_${ASC_KEY_ID}.p8"
+          chmod 600 "$HOME/private_keys/AuthKey_${ASC_KEY_ID}.p8"
+          echo "Chave instalada: $HOME/private_keys/AuthKey_${ASC_KEY_ID}.p8"
+
+      - name: Archive
+        run: |
+          set -euo pipefail
+          xcodebuild archive \
+            -project "$PROJECT" \
+            -scheme "$SCHEME" \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath build/BznWater.xcarchive \
+            DEVELOPMENT_TEAM="$TEAM_ID" \
+            CODE_SIGN_STYLE=Automatic \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$HOME/private_keys/AuthKey_${ASC_KEY_ID}.p8" \
+            -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+
+      - name: Export IPA
+        run: |
+          set -euo pipefail
+          mkdir -p build/export build/ipa
+          cat > build/export/ExportOptions.plist <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>method</key>
+            <string>${EXPORT_METHOD}</string>
+            <key>teamID</key>
+            <string>${TEAM_ID}</string>
+            <key>signingStyle</key>
+            <string>automatic</string>
+            <key>stripSwiftSymbols</key>
+            <true/>
+            <key>compileBitcode</key>
+            <false/>
+          </dict>
+          </plist>
+          PLIST
+
+          xcodebuild -exportArchive \
+            -archivePath build/BznWater.xcarchive \
+            -exportPath build/ipa \
+            -exportOptionsPlist build/export/ExportOptions.plist \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$HOME/private_keys/AuthKey_${ASC_KEY_ID}.p8" \
+            -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+
+          ls -la build/ipa
+          shasum -a 256 build/ipa/*.ipa | tee build/ipa/SHA256.txt
+
+      - name: Upload signed IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: BznWater-signed-ipa
+          path: build/ipa/
+          if-no-files-found: error
+          retention-days: 30

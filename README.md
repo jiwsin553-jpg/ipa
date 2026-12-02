@@ -1,0 +1,278 @@
+# Bzn Water
+
+**Sua hidratação. Seu ritmo.**
+
+Aplicativo iOS nativo de hidratação inteligente, feito para quem treina musculação e bebe volumes altos de água ao longo do dia. Planejamento recalculado em tempo real, notificações locais, widget, Live Activity e histórico completo — tudo offline, sem login.
+
+- **Plataforma:** iOS 16.0+
+- **Stack:** Swift 5 (Xcode 15+), SwiftUI, MVVM, Core Data, Swift Charts, WidgetKit, ActivityKit, HealthKit, UserNotifications, App Intents
+- **Idioma:** Português do Brasil
+- **Unidades:** mL e litros
+
+---
+
+## 1. Como abrir o projeto
+
+1. Instale o **Xcode 15** (ou superior) em um Mac.
+2. Abra `BznWater.xcodeproj`.
+3. Selecione o target **BznWater**.
+4. Em **Signing & Capabilities**:
+   - escolha seu **Team**;
+   - confirme o bundle id (`com.bzn.water`) ou troque por um seu;
+   - confirme o App Group `group.com.bzn.water` (necessário para o widget);
+   - confirme a capability **HealthKit**.
+5. Faça o mesmo no target **BznWaterWidget** (mesmo Team, bundle id `com.bzn.water.widget`, mesmo App Group).
+6. Escolha um simulador ou iPhone e rode com `⌘R`.
+
+### Requisitos de assinatura para iPhone físico
+- Conta Apple Developer (gratuita serve para testes locais; 7 dias por build).
+- Um **App Group** registrado no portal com o identificador `group.com.bzn.water` (ou edite os dois `.entitlements` com o seu).
+- HealthKit exige que o App ID tenha a capability habilitada.
+
+> O projeto compila no simulador sem Team. HealthKit e Live Activity podem ficar limitados no simulador; o restante funciona.
+
+---
+
+## 2. Estrutura
+
+```
+BznWater/
+  App/           entry point, RootView, router
+  Core/          tema, formatadores, paleta
+  Models/        AppSettings, HydrationPlan, slot/status types
+  Services/      HydrationPlanner, NotificationService, HealthKit, Live Activity, hápticos
+  Persistence/   Core Data programático (WaterEntry, DayRecord)
+  ViewModels/    AppModel (fonte única de verdade)
+  Views/         Dashboard, Planejamento, Treino, Histórico, Perfil, Onboarding, Settings
+  Shared/        ponte do widget + atributos da Live Activity
+  AppIntents/    atalhos da Siri
+  Resources/     Asset Catalog + ícone 1024
+  Support/       Info.plist e entitlements
+BznWaterWidget/  widget (home + lock screen) e Live Activity / Dynamic Island
+BznWaterTests/   testes do algoritmo de distribuição
+```
+
+### Persistência
+Core Data com modelo criado em código (`PersistenceController`), sem `.xcdatamodeld` para evitar drift de schema. Duas entidades:
+
+- `WaterEntry` — cada registro (volume, data, origem).
+- `DayRecord` — snapshot do dia (meta, consumido, treino, conclusão).
+
+Configurações ficam em `UserDefaults` como JSON (`AppSettings`), compatível com iOS 16.
+
+---
+
+## 3. O algoritmo de distribuição
+
+`HydrationPlanner` é puro, determinístico e testável. Recebe meta, volume já consumido, horário de acordar, limite, garrafa, passo preferido, descanso e janela de treino.
+
+Regras:
+
+1. O plano sempre começa em `max(agora, horário em que acordou)` — nada é fixo.
+2. O volume já consumido é **subtraído**, nunca apagado nem redistribuído.
+3. O volume restante é limitado pela capacidade segura do tempo restante: `minutos/60 × 900 mL/h`.
+4. Se o tempo não permite concluir a meta com segurança, o app **limita o plano** e mostra um aviso sem incentivar compensação.
+5. Cada janela de consumo fica entre 10 e 90 minutos e nunca ultrapassa 1.000 mL por etapa.
+6. As janelas são distribuídas até o limite, com descanso configurável, e o volume é arredondado sem perder mililitros.
+7. O último horário nunca passa do limite configurado.
+
+Ao registrar, editar, excluir, pular ou acordar, `AppModel.rebuildPlan` recalcula do instante atual e reescreve a fila de notificações.
+
+### Exemplo
+Meta 4.000 mL, acordou 11h, limite 23h, passo 500 mL, descanso 30 min → 8 etapas de 500 mL, começando 11h, com intervalos de ~30 min entre as janelas e término antes das 23h.
+
+---
+
+## 4. Funcionalidades implementadas (sem botões fictícios)
+
+- **Onboarding** em 5 etapas (nome, peso opcional, meta, garrafa, horários, treino, tema, notificações).
+- **Dashboard** com anel d'água animado, progresso, restante, status, projeção, cronômetros e atalhos (+100/+250/+500, garrafa, valor personalizado).
+- **Edição e exclusão** de registros, com desfazer.
+- **Modo hidratação ativa** e **modo descanso** com contagem regressiva e próxima etapa.
+- **Timeline diária** com status (concluída, em andamento, intervalo, pendente, não concluída) e fases de treino.
+- **Modo musculação**: dias, frequência, horário, duração, intensidade, metas de treino/descanso, distribuição pré/durante/pós sem somar água automaticamente.
+- **Recálculo automático** em todos os eventos e ao voltar do background.
+- **Notificações locais** (início de etapa, aviso de antecedência, fim de etapa, fim de intervalo, marcos 25/50/75/100%) com reagendamento completo a cada mudança, som próprio `BznDrop.wav` e janela de silêncio configurável.
+- **Histórico** com gráficos Swift Charts, calendário de intensidade, média, total, taxa de conclusão, sequência, treino × descanso e horas de maior consumo.
+- **Apple Saúde** opcional, com autorização explícita.
+- **Widget** pequeno/médio + tela bloqueada.
+- **Live Activity** e **Dynamic Island** em iOS 16.1+.
+- **Atalhos da Siri** ("Registrar água no Bzn Water").
+- **Configurações** completas, exportação CSV e exclusão de dados.
+- **Acessibilidade**: Dynamic Type, VoiceOver nos controles principais, contraste adequado.
+
+---
+
+## 5. Testes
+
+O target `BznWaterTests` cobre:
+
+- acordar cedo e acordar tarde;
+- meta parcialmente concluída;
+- consumo antecipado/atrasado (via `apply`);
+- limite já passado;
+- tempo insuficiente (plano limitado com segurança);
+- meta concluída;
+- dia de treino × descanso;
+- horário limite configurado.
+
+Rode com `⌘U` após selecionar um simulador iOS 16+.
+
+### Checklist manual (recomendado)
+1. Fechar e reabrir o app → dados e plano permanecem.
+2. Reiniciar o iPhone → cronômetros derivam de datas persistidas.
+3. Mudar o fuso do aparelho → horários são recalculados a partir das datas absolutas.
+4. Desativar notificações → app continua funcional e informa o estado.
+5. Modo avião → tudo funciona (100% offline).
+6. Registrar 2 L de uma vez → app alerta que o restante será redistribuído com segurança.
+
+---
+
+## 6. Build e `.ipa`
+
+O `.ipa` **não pode ser gerado neste ambiente** (Windows, sem Xcode). O caminho para produzi-lo:
+
+### Opção A — Xcode (recomendado)
+1. Abra o projeto, selecione **Any iOS Device (arm64)**.
+2. `Product → Archive`.
+3. No Organizer, **Distribute App → Development/Ad Hoc/TestFlight**.
+4. Xcode exporta o `.ipa` assinado.
+
+### Opção B — linha de comando
+```bash
+xcodebuild -project BznWater.xcodeproj \
+  -scheme BznWater \
+  -configuration Release \
+  -destination 'generic/platform=iOS' \
+  -archivePath build/BznWater.xcarchive \
+  archive
+
+xcodebuild -exportArchive \
+  -archivePath build/BznWater.xcarchive \
+  -exportPath build/ipa \
+  -exportOptionsPlist ExportOptions.plist
+```
+
+Também há um atalho para Mac:
+
+```bash
+TEAM_ID=SEU_TEAM_ID bash tools/build_ipa.sh
+# ou, para Ad Hoc:
+TEAM_ID=SEU_TEAM_ID METHOD=ad-hoc bash tools/build_ipa.sh
+```
+
+### Opção C — macOS na nuvem (GitHub Actions)
+
+Dois workflows prontos em `.github/workflows/`:
+
+| Workflow | Arquivo | Precisa de conta Apple? | Resultado |
+| --- | --- | --- | --- |
+| **iOS Build** | `ios.yml` | Não | Testes no simulador + `BznWater-unsigned.ipa` |
+| **iOS Signed IPA** | `ios-signed.yml` | Sim (Developer Program) | `BznWater-signed.ipa` instalável |
+
+#### C.1 — Enviar o projeto para o GitHub
+
+O repositório já está inicializado e com o commit inicial feito. Basta criar um repositório vazio no GitHub e enviar:
+
+```bash
+git remote add origin https://github.com/SEU_USUARIO/BznWater.git
+git push -u origin main
+```
+
+#### C.2 — IPA não assinado (sem conta Apple)
+
+1. Abra **Actions → iOS Build → Run workflow**.
+2. Aguarde o job `Unsigned IPA (device)`.
+3. Baixe o artefato **`BznWater-unsigned-ipa`**.
+
+Esse IPA compila com o SDK real da Apple e prova que o projeto está correto. Ele **não instala direto**: assine no seu PC com **Sideloadly** ou **AltStore** usando seu Apple ID (grátis, validade de 7 dias; pago, 1 ano).
+
+> Limitação do Apple ID gratuito: App Groups não são permitidos, então o widget e a Live Activity podem não sincronizar. O app principal funciona normalmente.
+
+#### C.3 — IPA assinado (conta Apple Developer)
+
+A assinatura usa **App Store Connect API Key**: o runner baixa/cria os provisioning profiles automaticamente, inclusive do widget.
+
+Antes, no seu Mac (ou pedindo a alguém com Mac):
+1. **Xcode → Settings → Accounts → Manage Certificates → + → Apple Distribution** (ou Apple Development).
+2. No **Keychain Access**, exporte o certificado como `.p12` com senha.
+3. Em **App Store Connect → Users and Access → Integrations → App Store Connect API**, crie uma chave com papel **App Manager** e baixe o `AuthKey_XXXXXXXXXX.p8`.
+
+Gere os base64:
+
+```bash
+base64 -i Certificado.p12 | pbcopy          # BUILD_CERTIFICATE_BASE64
+base64 -i AuthKey_XXXXXXXXXX.p8 | pbcopy    # ASC_PRIVATE_KEY_BASE64
+```
+
+Cadastre em **Settings → Secrets and variables → Actions → New repository secret**:
+
+| Secret | Valor |
+| --- | --- |
+| `BUILD_CERTIFICATE_BASE64` | `.p12` em base64 |
+| `P12_PASSWORD` | senha do `.p12` |
+| `TEAM_ID` | Team ID (10 caracteres) |
+| `ASC_KEY_ID` | Key ID da API Key |
+| `ASC_ISSUER_ID` | Issuer ID da API Key |
+| `ASC_PRIVATE_KEY_BASE64` | `.p8` em base64 |
+| `KEYCHAIN_PASSWORD` | (opcional) senha do keychain temporário |
+
+Depois: **Actions → iOS Signed IPA → Run workflow** e escolha o método:
+- `development` — instala em iPhones registrados no seu perfil;
+- `ad-hoc` — distribuição por UDID;
+- `app-store` — envio para TestFlight/App Store.
+
+O artefato **`BznWater-signed-ipa`** contém o `.ipa` e o `SHA256.txt`.
+
+`ExportOptions.plist` já está incluído no repositório — troque `SEU_TEAM_ID` pelo seu Team ID antes de exportar:
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>method</key><string>ad-hoc</string>
+  <key>teamID</key><string>SEU_TEAM_ID</string>
+  <key>signingStyle</key><string>automatic</string>
+  <key>stripSwiftSymbols</key><true/>
+  <key>compileBitcode</key><false/>
+</dict>
+</plist>
+```
+
+Para instalar no iPhone: assinatura de desenvolvedor/Ad Hoc com o UDID do aparelho registrado, ou TestFlight. Sem assinatura válida o iOS não instala — não existe contorno legítimo para isso.
+
+---
+
+## 7. Ícone
+
+`AppIcon-1024.png` (1024×1024) é gerado por `tools/make_icon.ps1`: fundo azul-marinho profundo, gota com gradiente elétrico e a letra **B** em negativo. O Asset Catalog já aponta para ele no formato *Single Size*, aceito pelo Xcode 14+.
+
+O som de notificação `BznDrop.wav` é gerado por `tools/make_sound.ps1` (plop de água + sino curto, 0,75 s, PCM 16-bit).
+
+Para regerar:
+```powershell
+powershell -ExecutionPolicy Bypass -File tools/make_icon.ps1
+powershell -ExecutionPolicy Bypass -File tools/make_sound.ps1
+```
+
+---
+
+## 8. Segurança e escopo
+
+O app não incentiva consumo excessivo, não pune metas não concluídas e não compensa atrasos de uma vez. O limite de 900 mL/h é conservador e o planejamento avisa quando o tempo é insuficiente. As metas são definidas pelo usuário, não calculadas por peso. O Bzn Water organiza a rotina; não substitui orientação médica.
+
+---
+
+## 9. Compatibilidade iOS 16
+
+| Recurso | iOS mínimo | Fallback |
+|---|---|---|
+| SwiftUI, Charts, Core Data | 16.0 | — |
+| Widgets (home + lock screen) | 16.0 | — |
+| Live Activity / Dynamic Island | 16.1 | desativado abaixo de 16.1 |
+| App Intents / Siri | 16.0 | — |
+| HealthKit | 16.0 | opcional |
+| `containerBackground` do widget | 17.0 | `background` em 16.x |
+
+Nenhuma API de iOS 17 é usada sem checagem de disponibilidade.

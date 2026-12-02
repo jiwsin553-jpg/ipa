@@ -1,0 +1,148 @@
+import XCTest
+@testable import BznWater
+
+final class HydrationPlannerTests: XCTestCase {
+    private func date(_ hour: Int, _ minute: Int, dayOffset: Int = 0) -> Date {
+        let calendar = Calendar(identifier: .gregorian)
+        var components = calendar.dateComponents([.year, .month, .day], from: Date())
+        components.hour = hour
+        components.minute = minute
+        let base = calendar.date(from: components) ?? Date()
+        return calendar.date(byAdding: .day, value: dayOffset, to: base) ?? base
+    }
+
+    private func input(
+        target: Int = 4000,
+        consumed: Int = 0,
+        wake: Date,
+        deadline: Date,
+        now: Date,
+        step: Int = 500,
+        rest: Int = 30
+    ) -> HydrationPlanner.Input {
+        HydrationPlanner.Input(
+            targetMl: target,
+            consumedMl: consumed,
+            wakeDate: wake,
+            deadline: deadline,
+            bottleMl: 1000,
+            preferredStepMl: step,
+            restMinutes: rest,
+            trainingRange: nil,
+            now: now
+        )
+    }
+
+    func testWakingAtElevenProducesEightSteps() {
+        let plan = HydrationPlanner.makePlan(
+            input(wake: date(11, 0), deadline: date(23, 0), now: date(11, 0))
+        )
+        XCTAssertEqual(plan.feasibility, .ok)
+        XCTAssertEqual(plan.slots.count, 8)
+        XCTAssertEqual(plan.plannedMl, 4000)
+        XCTAssertEqual(plan.slots.first?.dueMl, 500)
+        XCTAssertEqual(plan.slots.first?.start, date(11, 0))
+        XCTAssertLessThanOrEqual(plan.slots.last?.drinkEnd ?? .distantPast, date(23, 0))
+    }
+
+    func testEarlyWakerSpacesStepsWider() {
+        let plan = HydrationPlanner.makePlan(
+            input(wake: date(6, 0), deadline: date(22, 0), now: date(6, 0))
+        )
+        XCTAssertEqual(plan.slots.count, 8)
+        let gap = plan.slots[1].start.timeIntervalSince(plan.slots[0].start)
+        XCTAssertGreaterThanOrEqual(gap, 60 * 60)
+        XCTAssertLessThanOrEqual(plan.plannedMl, 4000)
+    }
+
+    func testLateWakeCompressesButStaysSafe() {
+        let plan = HydrationPlanner.makePlan(
+            input(wake: date(18, 0), deadline: date(23, 0), now: date(18, 0))
+        )
+        XCTAssertLessThanOrEqual(plan.plannedMl, 4000)
+        XCTAssertTrue(plan.slots.allSatisfy { $0.dueMl <= HydrationPlanner.maxStepMl })
+        let duration = plan.slots[0].drinkEnd.timeIntervalSince(plan.slots[0].start) / 3600
+        let rate = Double(plan.slots[0].dueMl) / max(duration, 0.01)
+        XCTAssertLessThanOrEqual(rate, 901)
+    }
+
+    func testInsufficientTimeDoesNotEncourageOverdrinking() {
+        let plan = HydrationPlanner.makePlan(
+            input(wake: date(22, 0), deadline: date(23, 0), now: date(22, 0))
+        )
+        if case .unsafe = plan.feasibility {
+            XCTAssertLessThan(plan.plannedMl, 4000)
+        } else {
+            XCTAssertEqual(plan.feasibility, .pastDeadline)
+        }
+        XCTAssertLessThanOrEqual(plan.plannedMl, 900)
+    }
+
+    func testConsumedVolumeIsNeverRescheduled() {
+        let plan = HydrationPlanner.makePlan(
+            input(consumed: 1500, wake: date(11, 0), deadline: date(23, 0), now: date(14, 0))
+        )
+        XCTAssertEqual(plan.alreadyConsumedMl, 1500)
+        XCTAssertLessThanOrEqual(plan.plannedMl, 2500)
+        XCTAssertEqual(plan.slots.first?.start, date(14, 0))
+        XCTAssertTrue(plan.slots.allSatisfy { $0.start >= Date(timeIntervalSince1970: 0) })
+    }
+
+    func testCompletedTargetProducesEmptyPlan() {
+        let plan = HydrationPlanner.makePlan(
+            input(target: 3000, consumed: 3000, wake: date(8, 0), deadline: date(22, 0), now: date(15, 0))
+        )
+        XCTAssertTrue(plan.slots.isEmpty)
+        XCTAssertEqual(plan.feasibility, .ok)
+    }
+
+    func testPastDeadlineReturnsFlag() {
+        let plan = HydrationPlanner.makePlan(
+            input(wake: date(8, 0), deadline: date(12, 0), now: date(13, 0))
+        )
+        XCTAssertEqual(plan.feasibility, .pastDeadline)
+        XCTAssertTrue(plan.slots.isEmpty)
+    }
+
+    func testHighPreferredStepRespectsPerStepCap() {
+        let plan = HydrationPlanner.makePlan(
+            input(target: 5800, wake: date(8, 0), deadline: date(20, 0), now: date(8, 0), step: 1000)
+        )
+        XCTAssertEqual(plan.plannedMl, 5800)
+        XCTAssertTrue(plan.slots.allSatisfy { $0.dueMl <= HydrationPlanner.maxStepMl })
+    }
+
+    func testApplyAttributesEntriesToSlots() {        let base = HydrationPlanner.makePlan(
+            input(wake: date(8, 0), deadline: date(20, 0), now: date(8, 0))
+        )
+        guard let first = base.slots.first else { return XCTFail("expected slots") }
+        let applied = HydrationPlanner.apply(
+            entries: [(date: first.start.addingTimeInterval(60), amountMl: first.dueMl)],
+            to: base,
+            now: first.start.addingTimeInterval(90)
+        )
+        XCTAssertEqual(applied.slots.first?.status, .completed)
+        XCTAssertEqual(applied.slots.first?.consumedMl, first.dueMl)
+    }
+
+    func testTargetRespectsTrainingDay() {
+        var settings = AppSettings()
+        settings.trainingEnabled = true
+        settings.dailyTargetMl = 3500
+        settings.trainingDayTargetMl = 4500
+        settings.trainingDays = Set(1...7)
+        XCTAssertEqual(settings.target(for: Date()), 4500)
+
+        settings.trainingDays = []
+        XCTAssertEqual(settings.target(for: Date()), 3500)
+    }
+
+    func testQuickGoalChangeKeepDates() {
+        var settings = AppSettings()
+        settings.deadlineHour = 23
+        settings.deadlineMinute = 30
+        let deadline = settings.deadlineDate(on: Date())
+        XCTAssertEqual(Calendar.current.component(.hour, from: deadline), 23)
+        XCTAssertEqual(Calendar.current.component(.minute, from: deadline), 30)
+    }
+}
