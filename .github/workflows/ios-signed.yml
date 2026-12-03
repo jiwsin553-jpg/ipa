@@ -1,4 +1,4 @@
-name: iOS Signed IPA
+﻿name: iOS Signed IPA
 
 # Gera um .ipa ASSINADO em macOS na nuvem, com assinatura automatica via
 # App Store Connect API Key (o Xcode baixa/cria os provisioning profiles).
@@ -37,7 +37,7 @@ env:
 jobs:
   signed-ipa:
     name: Archive + export signed IPA
-    runs-on: macos-14
+    runs-on: macos-latest
     timeout-minutes: 50
     env:
       TEAM_ID: ${{ secrets.TEAM_ID }}

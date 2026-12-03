@@ -23,7 +23,7 @@ jobs:
   # ---------------------------------------------------------------------------
   test:
     name: Build + tests (simulator)
-    runs-on: macos-14
+    runs-on: macos-latest
     timeout-minutes: 40
 
     steps:
@@ -35,13 +35,40 @@ jobs:
           xcodebuild -version
           xcodebuild -project "$PROJECT" -list
 
+      - name: Pick an available iPhone simulator
+        id: sim
+        run: |
+          set -euo pipefail
+          DEVICE_ID=$(xcrun simctl list devices available --json | python3 -c '
+          import json, sys
+          data = json.load(sys.stdin)["devices"]
+          best = None
+          for runtime, devices in data.items():
+              if "iOS" not in runtime:
+                  continue
+              for d in devices:
+                  if d.get("isAvailable") and d["name"].startswith("iPhone"):
+                      key = (runtime, d["udid"])
+                      if best is None or key > best[0]:
+                          best = (key, d["udid"], d["name"], runtime)
+          if best:
+              print(best[1])
+          ')
+          if [ -z "$DEVICE_ID" ]; then
+            echo "::error::Nenhum simulador de iPhone disponivel."
+            xcrun simctl list devices available
+            exit 1
+          fi
+          echo "Simulador escolhido: $DEVICE_ID"
+          echo "id=$DEVICE_ID" >> "$GITHUB_OUTPUT"
+
       - name: Run tests
         run: |
           set -euo pipefail
           xcodebuild test \
             -project "$PROJECT" \
             -scheme "$SCHEME" \
-            -destination 'platform=iOS Simulator,name=iPhone 15' \
+            -destination "platform=iOS Simulator,id=${{ steps.sim.outputs.id }}" \
             -derivedDataPath build \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO
@@ -60,7 +87,7 @@ jobs:
   # ---------------------------------------------------------------------------
   unsigned-ipa:
     name: Unsigned IPA (device)
-    runs-on: macos-14
+    runs-on: macos-latest
     needs: test
     timeout-minutes: 40
 
