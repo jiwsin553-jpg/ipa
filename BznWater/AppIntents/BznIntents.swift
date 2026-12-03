@@ -45,21 +45,6 @@ struct LogWaterIntent: AppIntent {
     }
 }
 
-/// Exposes the intent to Siri and the Shortcuts app without opening the app.
-struct BznAppShortcuts: AppShortcutsProvider {
-    static var appShortcuts: [AppShortcut] {
-        AppShortcut(
-            intent: LogWaterIntent(),
-            phrases: [
-                "Registrar água no \(.applicationName)",
-                "Anotar água no \(.applicationName)"
-            ],
-            shortTitle: "Registrar água",
-            systemImageName: "drop.fill"
-        )
-    }
-}
-
 /// "Abrir meu planejamento"
 struct OpenPlanningIntent: AppIntent {
     static var title: LocalizedStringResource = "Abrir planejamento de hidratação"
