@@ -137,6 +137,21 @@ final class HydrationPlannerTests: XCTestCase {
         XCTAssertEqual(settings.target(for: Date()), 3500)
     }
 
+    func testRoutineWakeUsesConfiguredTime() {
+        var settings = AppSettings()
+        settings.wakeHour = 6
+        settings.wakeMinute = 45
+        let wake = settings.routineWake(on: Date())
+        XCTAssertEqual(Calendar.current.component(.hour, from: wake), 6)
+        XCTAssertEqual(Calendar.current.component(.minute, from: wake), 45)
+
+        settings.wakeHour = 0
+        settings.wakeMinute = 0
+        let midnight = settings.routineWake(on: Date())
+        XCTAssertEqual(Calendar.current.component(.hour, from: midnight), 0)
+        XCTAssertEqual(Calendar.current.component(.minute, from: midnight), 0)
+    }
+
     func testQuickGoalChangeKeepDates() {
         var settings = AppSettings()
         settings.deadlineHour = 23

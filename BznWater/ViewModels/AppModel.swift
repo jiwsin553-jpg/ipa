@@ -172,15 +172,29 @@ final class AppModel: ObservableObject {
         }
     }
 
+    /// Anchors today's plan to the moment the person actually woke up.
+    /// A time later than now is allowed: the plan simply starts then.
     func setWake(_ date: Date) {
-        let day = Calendar.current.startOfDay(for: Date())
-        let combined = Calendar.current.date(
-            bySettingHour: Calendar.current.component(.hour, from: date),
-            minute: Calendar.current.component(.minute, from: date),
+        let calendar = Calendar.current
+        let combined = calendar.date(
+            bySettingHour: calendar.component(.hour, from: date),
+            minute: calendar.component(.minute, from: date),
             second: 0,
-            of: day
+            of: Date()
         ) ?? date
-        rebuildPlan(anchor: min(combined, Date()))
+        rebuildPlan(anchor: combined)
+    }
+
+    /// Changes the habitual wake time (a preference, not a wake-up event).
+    func setWakeRoutine(_ date: Date) {
+        let calendar = Calendar.current
+        let hour = calendar.component(.hour, from: date)
+        let minute = calendar.component(.minute, from: date)
+        settingsStore.update {
+            $0.wakeHour = hour
+            $0.wakeMinute = minute
+        }
+        setWake(date)
     }
 
     // MARK: - Logging

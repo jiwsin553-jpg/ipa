@@ -24,8 +24,12 @@ struct SettingsSheet: View {
 
     private var wakeBinding: Binding<Date> {
         Binding(
-            get: { model.settings.wakeDate },
-            set: { model.setWake($0) }
+            get: {
+                Calendar.current.date(bySettingHour: model.settings.wakeHour,
+                                     minute: model.settings.wakeMinute,
+                                     second: 0, of: Date()) ?? Date()
+            },
+            set: { model.setWakeRoutine($0) }
         )
     }
 

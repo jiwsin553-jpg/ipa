@@ -76,6 +76,11 @@ struct AppSettings: Codable, Equatable {
         Calendar.current.date(bySettingHour: deadlineHour, minute: deadlineMinute, second: 0, of: day) ?? day
     }
 
+    /// Horário habitual de acordar aplicado a um dia (não é o instante em que a pessoa acordou).
+    func routineWake(on day: Date) -> Date {
+        Calendar.current.date(bySettingHour: wakeHour, minute: wakeMinute, second: 0, of: day) ?? day
+    }
+
     func target(for day: Date) -> Int {
         guard trainingEnabled else { return dailyTargetMl }
         let weekday = Calendar.current.component(.weekday, from: day)
@@ -113,8 +118,9 @@ final class SettingsStore: ObservableObject {
            let decoded = try? JSONDecoder().decode(AppSettings.self, from: data) {
             self.settings = decoded
         } else {
-            self.settings = AppSettings()
-            self.settings.wakeDate = Calendar.current.startOfDay(for: Date())
+            var base = AppSettings()
+            base.wakeDate = base.routineWake(on: Date())
+            self.settings = base
         }
     }
 
@@ -134,7 +140,7 @@ final class SettingsStore: ObservableObject {
         if !calendar.isDateInToday(settings.wakeDate) && settings.onboardingDone {
             var copy = settings
             copy.planGenerated = true
-            copy.wakeDate = Date()
+            copy.wakeDate = copy.routineWake(on: Date())
             settings = copy
         }
     }

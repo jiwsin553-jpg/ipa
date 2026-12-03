@@ -317,11 +317,11 @@ struct OnboardingView: View {
             s.trainingHour = trainingHour
             s.theme = theme
             s.notificationsEnabled = notificationsGranted
-            s.wakeDate = Date()
+            s.wakeDate = s.routineWake(on: Date())
             s.planGenerated = true
             s.onboardingDone = true
         }
-        model.rebuildPlan(anchor: Date())
+        model.rebuildPlan()
         withAnimation(.easeInOut) { model.showOnboarding = false }
     }
 }
