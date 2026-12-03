@@ -72,7 +72,7 @@ struct AppSettings: Codable, Equatable {
 
     var quickAmounts: [Int] = [100, 250, 500]
 
-    var deadlineDate(on day: Date) -> Date {
+    func deadlineDate(on day: Date) -> Date {
         Calendar.current.date(bySettingHour: deadlineHour, minute: deadlineMinute, second: 0, of: day) ?? day
     }
 
