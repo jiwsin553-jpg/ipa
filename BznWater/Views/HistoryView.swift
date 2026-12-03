@@ -32,7 +32,7 @@ struct HistoryView: View {
                 .padding(.bottom, 110)
                 .padding(.top, 6)
             }
-            .background(t.background.ignoresSafeArea())
+            .screenBackground(t)
             .navigationTitle("Histórico")
             .onAppear { allEntries = model.allEntries() }
             .sheet(item: $selectedDay) { record in
@@ -427,7 +427,7 @@ struct DayDetailSheet: View {
                 }
                 .padding(20)
             }
-            .background(t.background.ignoresSafeArea())
+            .screenBackground(t)
             .navigationTitle("Resumo do dia")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

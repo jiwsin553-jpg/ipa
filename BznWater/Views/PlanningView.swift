@@ -34,7 +34,7 @@ struct PlanningView: View {
                 .padding(.bottom, 110)
                 .padding(.top, 6)
             }
-            .background(t.background.ignoresSafeArea())
+            .screenBackground(t)
             .navigationTitle("Planejamento")
             .toolbar {
                 ToolbarItem(placement: .navigationBarTrailing) {
@@ -232,7 +232,7 @@ struct PlanningView: View {
                 Spacer()
             }
             .padding(22)
-            .background(t.background.ignoresSafeArea())
+            .screenBackground(t)
             .navigationTitle("Ajustar início")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

@@ -22,7 +22,7 @@ struct DashboardView: View {
             .padding(.horizontal, 20)
             .padding(.bottom, 110)
         }
-        .background(t.background.ignoresSafeArea())
+        .screenBackground(t)
         .sheet(isPresented: $showCustom) {
             CustomAmountSheet()
                 .environmentObject(model)
@@ -96,6 +96,16 @@ struct DashboardView: View {
             }
 
             ZStack {
+                Circle()
+                    .fill(
+                        RadialGradient(
+                            colors: [Brand.blue.opacity(0.30), .clear],
+                            center: .center,
+                            startRadius: 12,
+                            endRadius: 160
+                        )
+                    )
+                    .frame(width: 300, height: 300)
                 ProgressRing(progress: model.progress, size: 236, lineWidth: 18) {
                     AnyView(
                         VStack(spacing: 2) {
@@ -176,7 +186,7 @@ struct DashboardView: View {
                 Text("Acordou às \(Fmt.time(model.settings.wakeDate))")
                     .font(.system(.subheadline, design: .rounded).weight(.semibold))
                     .foregroundStyle(t.primaryText)
-                Text("Limite \(Fmt.time(model.settings.deadlineDate(on: Date()))) · planejamento recalculado")
+                Text("Limite \(Fmt.time(model.settings.deadlineDate(on: Date())))")
                     .font(.system(.caption, design: .rounded))
                     .foregroundStyle(t.secondaryText)
             }
@@ -227,7 +237,7 @@ struct DashboardView: View {
                 Text("Meta diária concluída")
                     .font(.system(.headline, design: .rounded).weight(.bold))
                     .foregroundStyle(t.primaryText)
-                Text("\(Fmt.volume(model.consumedToday)) registrados hoje. Sem penalidades, sem cobrança.")
+                Text("\(Fmt.volume(model.consumedToday)) hoje. Continue bebendo conforme a sede.")
                     .font(.system(.caption, design: .rounded))
                     .foregroundStyle(t.secondaryText)
             }
@@ -259,7 +269,7 @@ struct DashboardView: View {
 
     private func quickLog(_ t: Theme) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            SectionHeader(title: "Registro rápido", subtitle: "Cada gole conta. Sem pressa.")
+            SectionHeader(title: "Registro rápido")
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 3), spacing: 10) {
                 ForEach(model.settings.quickAmounts.indices, id: \.self) { index in
                     QuickAmountButton(amount: model.settings.quickAmounts[index]) {

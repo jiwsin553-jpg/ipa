@@ -21,7 +21,7 @@ struct WorkoutView: View {
                 .padding(.bottom, 110)
                 .padding(.top, 6)
             }
-            .background(t.background.ignoresSafeArea())
+            .screenBackground(t)
             .navigationTitle("Musculação")
         }
     }

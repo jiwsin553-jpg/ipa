@@ -67,6 +67,30 @@ final class AppModel: ObservableObject {
 
     var bottleMl: Int { max(100, settings.bottleMl) }
 
+    /// Consecutive days that reached the goal, ending today or yesterday.
+    var currentStreak: Int {
+        let calendar = Calendar.current
+        var byDay: [Date: DayRecord] = [:]
+        for record in history {
+            byDay[calendar.startOfDay(for: record.day)] = record
+        }
+
+        var day = calendar.startOfDay(for: Date())
+        if byDay[day]?.completed != true {
+            guard let yesterday = calendar.date(byAdding: .day, value: -1, to: day),
+                  byDay[yesterday]?.completed == true else { return 0 }
+            day = yesterday
+        }
+
+        var count = 0
+        while let record = byDay[day], record.completed {
+            count += 1
+            guard let previous = calendar.date(byAdding: .day, value: -1, to: day) else { break }
+            day = previous
+        }
+        return count
+    }
+
     // MARK: - Loading
 
     func reload() {
@@ -158,9 +182,8 @@ final class AppModel: ObservableObject {
             }
         }
 
-        if !silent {
-            toast = newPlan.feasibility.message
-                ?? "Seu planejamento foi atualizado. Os próximos horários foram reorganizados de acordo com a sua rotina."
+        if !silent, let warning = newPlan.feasibility.message {
+            toast = warning
         }
     }
 
@@ -367,6 +390,103 @@ final class AppModel: ObservableObject {
         return url
     }
 
+    // MARK: - Backup
+
+    /// Full backup: settings + every water entry + daily records.
+    func exportBackup() -> URL? {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        encoder.dateEncodingStrategy = .iso8601
+
+        let file = BackupFile(
+            exportedAt: Date(),
+            settings: settings,
+            entries: allEntries().map {
+                BackupFile.Entry(
+                    date: $0.date,
+                    amountMl: Int($0.amountMl),
+                    source: $0.source,
+                    note: $0.note
+                )
+            },
+            days: history.map {
+                BackupFile.Day(
+                    day: $0.day,
+                    targetMl: Int($0.targetMl),
+                    consumedMl: Int($0.consumedMl),
+                    wasTrainingDay: $0.wasTrainingDay,
+                    wakeDate: $0.wakeDate,
+                    completed: $0.completed
+                )
+            }
+        )
+
+        guard let data = try? encoder.encode(file) else { return nil }
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("BznWater-backup.json")
+        do {
+            try data.write(to: url, options: .atomic)
+            return url
+        } catch {
+            return nil
+        }
+    }
+
+    /// Restores a backup produced by `exportBackup()`, replacing local data.
+    func importBackup(from url: URL) {
+        let scoped = url.startAccessingSecurityScopedResource()
+        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+
+        guard let data = try? Data(contentsOf: url) else {
+            toast = "Não foi possível ler o arquivo."
+            return
+        }
+
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        guard let file = try? decoder.decode(BackupFile.self, from: data),
+              file.format == BackupFile.formatIdentifier,
+              file.version <= BackupFile.currentVersion else {
+            toast = "Arquivo de backup inválido."
+            return
+        }
+
+        let context = persistence.container.viewContext
+        for entity in ["WaterEntry", "DayRecord"] {
+            let request = NSFetchRequest<NSFetchRequestResult>(entityName: entity)
+            let delete = NSBatchDeleteRequest(fetchRequest: request)
+            _ = try? context.execute(delete)
+        }
+        context.reset()
+
+        for item in file.entries {
+            let entry = WaterEntry(context: context)
+            entry.id = UUID()
+            entry.amountMl = Int32(max(1, min(5000, item.amountMl)))
+            entry.date = item.date
+            entry.source = item.source
+            entry.note = item.note
+        }
+
+        for item in file.days {
+            let day = DayRecord(context: context)
+            day.id = UUID()
+            day.day = item.day
+            day.targetMl = Int32(max(0, item.targetMl))
+            day.consumedMl = Int32(max(0, item.consumedMl))
+            day.wasTrainingDay = item.wasTrainingDay
+            day.wakeDate = item.wakeDate
+            day.completed = item.completed
+        }
+
+        try? context.save()
+        settingsStore.settings = file.settings
+
+        fetchTodayEntries()
+        fetchHistory()
+        rebuildPlan(anchor: nil, silent: true)
+        toast = "Backup restaurado: \(file.entries.count) registros."
+    }
+
     func deleteAllData() {
         let context = persistence.container.viewContext
         for entity in ["WaterEntry", "DayRecord"] {
@@ -379,5 +499,35 @@ final class AppModel: ObservableObject {
         history = []
         rebuildPlan(anchor: Date(), silent: true)
         toast = "Todos os dados foram apagados"
+    }
+}
+
+// MARK: - Backup file format
+
+struct BackupFile: Codable {
+    static let formatIdentifier = "bzn.water.backup"
+    static let currentVersion = 1
+
+    var format: String = BackupFile.formatIdentifier
+    var version: Int = BackupFile.currentVersion
+    var exportedAt: Date
+    var settings: AppSettings
+    var entries: [Entry]
+    var days: [Day]
+
+    struct Entry: Codable {
+        var date: Date
+        var amountMl: Int
+        var source: String
+        var note: String?
+    }
+
+    struct Day: Codable {
+        var day: Date
+        var targetMl: Int
+        var consumedMl: Int
+        var wasTrainingDay: Bool
+        var wakeDate: Date?
+        var completed: Bool
     }
 }

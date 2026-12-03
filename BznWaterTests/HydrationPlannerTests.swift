@@ -152,6 +152,33 @@ final class HydrationPlannerTests: XCTestCase {
         XCTAssertEqual(Calendar.current.component(.minute, from: midnight), 0)
     }
 
+    func testBackupFileRoundTrip() throws {
+        let file = BackupFile(
+            exportedAt: Date(timeIntervalSince1970: 1_700_000_000),
+            settings: AppSettings(),
+            entries: [
+                BackupFile.Entry(
+                    date: Date(timeIntervalSince1970: 1_700_000_100),
+                    amountMl: 250,
+                    source: "quick",
+                    note: nil
+                )
+            ],
+            days: []
+        )
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .iso8601
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+
+        let data = try encoder.encode(file)
+        let restored = try decoder.decode(BackupFile.self, from: data)
+
+        XCTAssertEqual(restored.format, BackupFile.formatIdentifier)
+        XCTAssertEqual(restored.entries.count, 1)
+        XCTAssertEqual(restored.entries.first?.amountMl, 250)
+    }
+
     func testQuickGoalChangeKeepDates() {
         var settings = AppSettings()
         settings.deadlineHour = 23

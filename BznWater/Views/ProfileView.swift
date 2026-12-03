@@ -1,5 +1,6 @@
 import SwiftUI
 import UIKit
+import UniformTypeIdentifiers
 
 @MainActor
 struct ProfileView: View {
@@ -7,6 +8,7 @@ struct ProfileView: View {
     @Environment(\.colorScheme) private var scheme
     @State private var confirmDelete = false
     @State private var showShare = false
+    @State private var showImporter = false
     @State private var exportURL: URL?
 
     var body: some View {
@@ -34,7 +36,7 @@ struct ProfileView: View {
                 .padding(.bottom, 110)
                 .padding(.top, 6)
             }
-            .background(t.background.ignoresSafeArea())
+            .screenBackground(t)
             .navigationTitle("Perfil")
             .alert("Excluir todos os dados?", isPresented: $confirmDelete) {
                 Button("Cancelar", role: .cancel) {}
@@ -47,6 +49,14 @@ struct ProfileView: View {
             .sheet(isPresented: $showShare) {
                 if let exportURL {
                     ShareSheet(items: [exportURL])
+                }
+            }
+            .fileImporter(isPresented: $showImporter, allowedContentTypes: [.json]) { result in
+                switch result {
+                case .success(let url):
+                    model.importBackup(from: url)
+                case .failure:
+                    model.toast = "Importação cancelada."
                 }
             }
         }
@@ -66,9 +76,6 @@ struct ProfileView: View {
                 Text(model.settings.name.isEmpty ? "Atleta Bzn" : model.settings.name)
                     .font(.system(.title3, design: .rounded).weight(.bold))
                     .foregroundStyle(t.primaryText)
-                Text("Sua hidratação. Seu ritmo.")
-                    .font(.system(.caption, design: .rounded))
-                    .foregroundStyle(t.secondaryText)
             }
             HStack(spacing: 10) {
                 PillBadge(text: "Meta \(Fmt.volume(model.settings.dailyTargetMl))", tint: Brand.blue)
@@ -90,7 +97,7 @@ struct ProfileView: View {
 
     private func statsRow(_ t: Theme) -> some View {
         HStack(spacing: 12) {
-            StatTile(icon: "calendar", value: "\(model.settings.trainingDays.count)x", caption: "Treinos/semana")
+            StatTile(icon: "flame.fill", value: "\(model.currentStreak)", caption: "Dias seguidos", tint: .orange)
             StatTile(icon: "target", value: "\(model.history.filter { $0.completed }.count)", caption: "Metas batidas", tint: Brand.cyan)
         }
     }
@@ -104,6 +111,15 @@ struct ProfileView: View {
             row(t, icon: "square.and.arrow.up", title: "Exportar histórico", subtitle: "Arquivo CSV dos seus registros", tint: Brand.cyan) {
                 exportURL = model.exportCSV()
                 showShare = exportURL != nil
+            }
+            Divider().background(t.separator)
+            row(t, icon: "externaldrive.fill.badge.checkmark", title: "Backup completo", subtitle: "Histórico e ajustes em JSON", tint: Brand.violet) {
+                exportURL = model.exportBackup()
+                showShare = exportURL != nil
+            }
+            Divider().background(t.separator)
+            row(t, icon: "arrow.down.doc.fill", title: "Restaurar backup", subtitle: "Importar um arquivo .json", tint: Brand.mint) {
+                showImporter = true
             }
             Divider().background(t.separator)
             row(t, icon: "heart.fill", title: "Apple Saúde", subtitle: model.settings.healthKitEnabled ? "Integração ativa" : "Integração desativada", tint: .pink) {
@@ -163,6 +179,13 @@ struct ProfileView: View {
         }
     }
 
+    private var appVersion: String {
+        let info = Bundle.main.infoDictionary
+        let short = info?["CFBundleShortVersionString"] as? String ?? "1.0"
+        let build = info?["CFBundleVersion"] as? String ?? "1"
+        return "v\(short) (\(build))"
+    }
+
     private func aboutCard(_ t: Theme) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
@@ -172,11 +195,11 @@ struct ProfileView: View {
                     .font(.system(.subheadline, design: .rounded).weight(.bold))
                     .foregroundStyle(t.primaryText)
                 Spacer()
-                Text("v1.0")
+                Text(appVersion)
                     .font(.system(.caption, design: .rounded))
                     .foregroundStyle(t.secondaryText)
             }
-            Text("Sua hidratação. Seu ritmo. Ferramenta de organização pessoal — não substitui orientação médica. Necessidades de hidratação variam individualmente.")
+            Text("Ferramenta de organização pessoal. Não substitui orientação médica.")
                 .font(.system(.caption, design: .rounded))
                 .foregroundStyle(t.secondaryText)
                 .fixedSize(horizontal: false, vertical: true)

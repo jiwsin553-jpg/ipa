@@ -163,7 +163,7 @@ struct SettingsSheet: View {
                 }
             }
             .scrollContentBackground(.hidden)
-            .background(t.background.ignoresSafeArea())
+            .screenBackground(t)
             .navigationTitle("Configurações")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
