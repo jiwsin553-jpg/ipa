@@ -174,7 +174,6 @@ struct HydrationPlanner {
             return updated
         }
 
-        let scheduled = future.reduce(0) { $0 + $1.remainingMl }
         let deadline = plan.deadline
         let effectiveStart = max(now, future[0].start)
         let availableMinutes = max(0, Int(deadline.timeIntervalSince(effectiveStart) / 60))

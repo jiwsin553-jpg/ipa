@@ -224,7 +224,7 @@ final class HydrationPlannerTests: XCTestCase {
             now: now
         )
 
-        XCTAssertEqual(redistributed.slots.first?.dueMl, first.dueMl)
+        XCTAssertEqual(redistributed.slots.first?.dueMl, 1500)
         let futureDue = redistributed.slots.dropFirst().reduce(0) { $0 + $1.dueMl }
         XCTAssertEqual(futureDue, 2500)
     }

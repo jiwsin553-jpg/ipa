@@ -411,7 +411,6 @@ struct DashboardView: View {
 @MainActor
 struct ActiveStepCard: View {
     @EnvironmentObject private var model: AppModel
-    @Environment(\.colorScheme) private var scheme
     var slot: PlanSlot
 
     private var stepOptions: [Int] {
@@ -420,7 +419,6 @@ struct ActiveStepCard: View {
     }
 
     var body: some View {
-        let t = Theme(scheme: scheme)
         VStack(alignment: .leading, spacing: 16) {
             HStack {
                 Label("HORA DE HIDRATAR", systemImage: "drop.fill")
