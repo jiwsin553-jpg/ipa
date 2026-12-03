@@ -157,7 +157,7 @@ struct SettingsSheet: View {
                 }
 
                 Section {
-                    Text("Bzn Water v1.0 · Seu ritmo, sua hidratação. Este app não substitui orientação médica.")
+                    Text("Seu ritmo, sua hidratação. Este app não substitui orientação médica.")
                         .font(.caption)
                         .foregroundStyle(t.secondaryText)
                 }

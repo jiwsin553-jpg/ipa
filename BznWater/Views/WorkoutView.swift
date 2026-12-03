@@ -179,11 +179,28 @@ struct WorkoutView: View {
 
                 divider(t)
 
-                targetRow(t, title: "Meta em dia de treino", value: max(model.settings.dailyTargetMl, model.settings.trainingDayTargetMl)) { value in
-                    model.updateSettings { $0.trainingDayTargetMl = value }
+                Toggle(isOn: Binding(
+                    get: { model.settings.resolvedTrainingTargetEnabled },
+                    set: { value in model.updateSettings { $0.trainingTargetEnabled = value } }
+                )) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Ajustar meta em dias de treino")
+                            .font(.system(.subheadline, design: .rounded).weight(.medium))
+                            .foregroundStyle(t.primaryText)
+                        Text("Opcional. Desligado, a meta diária vale para todos os dias.")
+                            .font(.system(.caption2, design: .rounded))
+                            .foregroundStyle(t.secondaryText)
+                    }
                 }
-                targetRow(t, title: "Meta em dia de descanso", value: max(model.settings.dailyTargetMl, model.settings.restDayTargetMl)) { value in
-                    model.updateSettings { $0.restDayTargetMl = value }
+                .tint(Brand.blue)
+
+                if model.settings.resolvedTrainingTargetEnabled {
+                    targetRow(t, title: "Meta em dia de treino", value: max(model.settings.dailyTargetMl, model.settings.trainingDayTargetMl)) { value in
+                        model.updateSettings { $0.trainingDayTargetMl = value }
+                    }
+                    targetRow(t, title: "Meta em dia de descanso", value: max(model.settings.dailyTargetMl, model.settings.restDayTargetMl)) { value in
+                        model.updateSettings { $0.restDayTargetMl = value }
+                    }
                 }
             }
         }

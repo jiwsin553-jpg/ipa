@@ -72,7 +72,7 @@ final class NotificationService {
                 schedule(
                     id: "\(prefix)rest.\(slot.id)",
                     at: slot.drinkEnd,
-                    content: content("Etapa concluída", "Intervalo iniciado. Próxima hidratação às \(Fmt.time(slot.restEnd)).", sound: false)
+                    content: content("Fim da janela", "Intervalo até \(Fmt.time(slot.restEnd)). Se ainda faltar um pouco, o app redistribui o restante.", sound: false)
                 )
                 schedule(
                     id: "\(prefix)next.\(slot.id)",

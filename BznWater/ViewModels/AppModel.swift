@@ -48,7 +48,7 @@ final class AppModel: ObservableObject {
     var statusLabel: String {
         if isGoalReached { return "Meta concluída" }
         if let active = plan.activeSlot { return active.progress > 0 ? "Hidratação em andamento" : "Hora de hidratar" }
-        if plan.restingSlot != nil { return "Intervalo ativo" }
+        if plan.completedSlot != nil { return "Intervalo ativo" }
         if plan.feasibility == .pastDeadline { return "Horário limite encerrado" }
         return remainingMl > 0 ? "Planejamento ativo" : "Tudo em dia"
     }
@@ -56,7 +56,7 @@ final class AppModel: ObservableObject {
     var statusColor: Color {
         if isGoalReached { return Brand.cyan }
         if plan.activeSlot != nil { return Brand.blue }
-        if plan.restingSlot != nil { return Brand.cyan.opacity(0.8) }
+        if plan.completedSlot != nil { return Brand.cyan.opacity(0.8) }
         return Brand.blue.opacity(0.75)
     }
 
@@ -144,24 +144,35 @@ final class AppModel: ObservableObject {
             $0...$0.addingTimeInterval(TimeInterval(settings.trainingDurationMinutes * 60))
         }
 
-        let input = HydrationPlanner.Input(
+        // Build the full-day schedule from the wake time, then apply what was
+        // already logged and redistribute only the volume still needed. This
+        // keeps the same step windows across logs and launches, so a completed
+        // step is followed by its real rest instead of a new one starting now.
+        let baseline = HydrationPlanner.Input(
             targetMl: target,
-            consumedMl: consumedToday,
+            consumedMl: 0,
             wakeDate: wake,
             deadline: deadline,
             bottleMl: settings.bottleMl,
             preferredStepMl: settings.preferredStepMl,
             restMinutes: settings.restIntervalMinutes,
             trainingRange: trainingRange,
-            now: today
+            now: wake
         )
 
-        var newPlan = HydrationPlanner.makePlan(input)
+        var newPlan = HydrationPlanner.makePlan(baseline)
         newPlan = HydrationPlanner.apply(
             entries: entries.map { (date: $0.date, amountMl: Int($0.amountMl)) },
-            to: newPlan
+            to: newPlan,
+            now: today
         )
-        plan = newPlan
+        newPlan = HydrationPlanner.redistribute(
+            newPlan,
+            targetMl: target,
+            consumedMl: consumedToday,
+            now: today
+        )
+        newPlan.generatedAt = today
 
         if anchor != nil {
             settingsStore.update {
@@ -170,6 +181,44 @@ final class AppModel: ObservableObject {
             }
         }
 
+        commitPlan(newPlan)
+
+        if !silent, let warning = newPlan.feasibility.message {
+            toast = warning
+        }
+    }
+
+    /// Re-applies today's entries to the existing schedule and redistributes only
+    /// the volume still needed. Step windows never move, so completing a step is
+    /// followed by the scheduled rest instead of a brand-new step starting now.
+    private func refreshPlan(now: Date = Date()) {
+        // Once the goal is reached the plan is empty; if the person deletes an
+        // entry (or a new day starts), rebuild the schedule instead of trying to
+        // redistribute over zero windows.
+        guard !plan.slots.isEmpty else {
+            rebuildPlan(anchor: nil, silent: true)
+            return
+        }
+
+        let target = settings.target(for: now)
+        var newPlan = HydrationPlanner.apply(
+            entries: entries.map { (date: $0.date, amountMl: Int($0.amountMl)) },
+            to: plan,
+            now: now
+        )
+        newPlan = HydrationPlanner.redistribute(
+            newPlan,
+            targetMl: target,
+            consumedMl: consumedToday,
+            now: now
+        )
+        newPlan.generatedAt = now
+        commitPlan(newPlan)
+    }
+
+    /// Persists the plan and refreshes everything that depends on it.
+    private func commitPlan(_ newPlan: HydrationPlan) {
+        plan = newPlan
         persistTodayRecord()
         syncWidget()
         NotificationService.shared.reschedule(plan: newPlan, settings: settings, consumedMl: consumedToday)
@@ -180,10 +229,6 @@ final class AppModel: ObservableObject {
             } else {
                 LiveActivityService.shared.update(plan: newPlan, consumedMl: consumedToday)
             }
-        }
-
-        if !silent, let warning = newPlan.feasibility.message {
-            toast = warning
         }
     }
 
@@ -234,7 +279,7 @@ final class AppModel: ObservableObject {
             Task { await HealthKitService.shared.save(amountMl: amountMl, at: date) }
         }
 
-        rebuildPlan(anchor: nil, silent: true)
+        refreshPlan()
         handleMilestones(reachedGoalBefore: before)
         if isGoalReached {
             NotificationService.shared.notifyCompletion(targetMl: targetToday, settings: settings)
@@ -246,7 +291,6 @@ final class AppModel: ObservableObject {
         } else {
             toast = "+\(amountMl) mL registrados"
         }
-        syncWidget()
     }
 
     func logBottle() {
@@ -257,7 +301,7 @@ final class AppModel: ObservableObject {
         persistence.container.viewContext.delete(entry)
         persistence.save()
         fetchTodayEntries()
-        rebuildPlan(anchor: nil, silent: true)
+        refreshPlan()
         Haptics.tap(settings.hapticsEnabled)
         toast = "Registro removido"
     }
@@ -276,16 +320,30 @@ final class AppModel: ObservableObject {
         entry.date = date
         persistence.save()
         fetchTodayEntries()
-        rebuildPlan(anchor: nil, silent: true)
+        refreshPlan()
         toast = "Registro atualizado"
     }
 
     func skipCurrentStep() {
         guard let slot = plan.currentSlot else { return }
-        let originalWake = settings.wakeDate
-        rebuildPlan(anchor: Date())
-        // Skipping is not the same as waking up now; restore the displayed wake time.
-        settingsStore.update { $0.wakeDate = originalWake }
+        let now = Date()
+        // Drop the current step and let the remaining windows absorb its volume.
+        // The rest of the schedule (including the next rest) stays exactly as is.
+        var newPlan = plan
+        newPlan.slots.removeAll { $0.id == slot.id }
+        newPlan = HydrationPlanner.apply(
+            entries: entries.map { (date: $0.date, amountMl: Int($0.amountMl)) },
+            to: newPlan,
+            now: now
+        )
+        newPlan = HydrationPlanner.redistribute(
+            newPlan,
+            targetMl: settings.target(for: now),
+            consumedMl: consumedToday,
+            now: now
+        )
+        newPlan.generatedAt = now
+        commitPlan(newPlan)
         Haptics.warning(settings.hapticsEnabled)
         toast = "Etapa das \(Fmt.time(slot.start)) pulada. O restante foi redistribuído."
     }
@@ -368,10 +426,20 @@ final class AppModel: ObservableObject {
             .autoconnect()
             .sink { [weak self] _ in
                 guard let self else { return }
-                self.plan = HydrationPlanner.apply(
+                let now = Date()
+                var newPlan = HydrationPlanner.apply(
                     entries: self.entries.map { (date: $0.date, amountMl: Int($0.amountMl)) },
-                    to: self.plan
+                    to: self.plan,
+                    now: now
                 )
+                newPlan = HydrationPlanner.redistribute(
+                    newPlan,
+                    targetMl: self.settings.target(for: now),
+                    consumedMl: self.consumedToday,
+                    now: now
+                )
+                newPlan.generatedAt = now
+                self.plan = newPlan
             }
     }
 

@@ -44,7 +44,7 @@ struct PlanSlot: Identifiable, Equatable {
     let start: Date
     let drinkEnd: Date
     let restEnd: Date
-    let dueMl: Int
+    var dueMl: Int
     var consumedMl: Int
     var phase: PlanPhase
     var status: SlotStatus = .upcoming
@@ -95,7 +95,15 @@ struct HydrationPlan {
     var ratePerHour: Int
     var trainingRange: ClosedRange<Date>?
 
-    var plannedMl: Int { slots.reduce(0) { $0 + $1.dueMl } }
+    /// Volume still planned. Windows that already closed without reaching their
+    /// target only count what was actually drunk, since their share moved on to
+    /// the following windows.
+    var plannedMl: Int {
+        slots.reduce(0) { total, slot in
+            let closedIncomplete = slot.status == .missed || slot.status == .resting
+            return total + (closedIncomplete ? min(slot.dueMl, slot.consumedMl) : slot.dueMl)
+        }
+    }
     var lastEnd: Date? { slots.last?.restEnd }
 
     static var empty: HydrationPlan {
@@ -118,12 +126,24 @@ struct HydrationPlan {
 
     var activeSlot: PlanSlot? {
         let now = Date()
-        return slots.first { now >= $0.start && now < $0.drinkEnd }
+        return slots.first {
+            now >= $0.start && now < $0.drinkEnd && $0.status != .completed && $0.remainingMl > 0
+        }
+    }
+
+    /// A completed step whose rest window is still open, including early completions.
+    var completedSlot: PlanSlot? {
+        let now = Date()
+        return slots.first {
+            now >= $0.start && now < $0.restEnd && $0.status == .completed
+        }
     }
 
     var restingSlot: PlanSlot? {
         let now = Date()
-        return slots.first { now >= $0.drinkEnd && now < $0.restEnd }
+        return slots.first {
+            now >= $0.drinkEnd && now < $0.restEnd && $0.status == .completed
+        }
     }
 
     func projectedCompletion(consumedMl: Int) -> Date? {

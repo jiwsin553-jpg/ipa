@@ -304,8 +304,9 @@ struct OnboardingView: View {
             s.name = name
             s.weightKg = weightValue
             s.dailyTargetMl = Int(target)
-            s.trainingDayTargetMl = min(6000, Int(target) + 500)
+            s.trainingDayTargetMl = Int(target)
             s.restDayTargetMl = Int(target)
+            s.trainingTargetEnabled = false
             s.bottleMl = Int(bottle)
             s.preferredStepMl = min(1000, max(250, Int(bottle) / 2))
             s.wakeHour = Calendar.current.component(.hour, from: wake)

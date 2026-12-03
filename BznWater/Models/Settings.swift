@@ -81,6 +81,9 @@ struct AppSettings: Codable, Equatable {
     var trainingIntensity: TrainingIntensity = .moderate
     var trainingDayTargetMl: Int = 4500
     var restDayTargetMl: Int = 3500
+    /// Opt-in. When off (the default), training days keep the daily goal; the
+    /// workout screen still plans the pre/during/post split around training.
+    var trainingTargetEnabled: Bool? = nil
 
     // Planejamento do dia
     var wakeDate: Date = Date()
@@ -93,6 +96,9 @@ struct AppSettings: Codable, Equatable {
     /// Defaults to progress for settings saved before the option existed.
     var resolvedWidgetStyle: WidgetStyle { widgetStyle ?? .progress }
 
+    /// Defaults to off so old installs never get a hidden 500 mL increase.
+    var resolvedTrainingTargetEnabled: Bool { trainingTargetEnabled ?? false }
+
     func deadlineDate(on day: Date) -> Date {
         Calendar.current.date(bySettingHour: deadlineHour, minute: deadlineMinute, second: 0, of: day) ?? day
     }
@@ -103,7 +109,7 @@ struct AppSettings: Codable, Equatable {
     }
 
     func target(for day: Date) -> Int {
-        guard trainingEnabled else { return dailyTargetMl }
+        guard trainingEnabled, resolvedTrainingTargetEnabled else { return dailyTargetMl }
         let weekday = Calendar.current.component(.weekday, from: day)
         if trainingDays.contains(weekday) {
             return max(dailyTargetMl, trainingDayTargetMl)

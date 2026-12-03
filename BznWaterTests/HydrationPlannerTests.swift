@@ -128,6 +128,7 @@ final class HydrationPlannerTests: XCTestCase {
     func testTargetRespectsTrainingDay() {
         var settings = AppSettings()
         settings.trainingEnabled = true
+        settings.trainingTargetEnabled = true
         settings.dailyTargetMl = 3500
         settings.trainingDayTargetMl = 4500
         settings.trainingDays = Set(1...7)
@@ -135,6 +136,119 @@ final class HydrationPlannerTests: XCTestCase {
 
         settings.trainingDays = []
         XCTAssertEqual(settings.target(for: Date()), 3500)
+    }
+
+    func testTrainingTargetIsOptIn() {
+        var settings = AppSettings()
+        settings.trainingEnabled = true
+        settings.trainingDays = Set(1...7)
+        settings.dailyTargetMl = 4000
+        settings.trainingDayTargetMl = 4500
+        settings.trainingTargetEnabled = nil
+        XCTAssertEqual(settings.target(for: Date()), 4000)
+
+        settings.trainingTargetEnabled = true
+        XCTAssertEqual(settings.target(for: Date()), 4500)
+    }
+
+    func testCompletingAStepKeepsTheRestWindow() {
+        let wake = date(7, 0)
+        let deadline = date(23, 0)
+        let base = HydrationPlanner.makePlan(
+            input(target: 4000, wake: wake, deadline: deadline, now: wake)
+        )
+        guard let first = base.slots.first else { return XCTFail("expected slots") }
+        let now = first.start.addingTimeInterval(120)
+        let applied = HydrationPlanner.apply(
+            entries: [(date: first.start.addingTimeInterval(60), amountMl: first.dueMl)],
+            to: base,
+            now: now
+        )
+        let redistributed = HydrationPlanner.redistribute(
+            applied,
+            targetMl: 4000,
+            consumedMl: first.dueMl,
+            now: now
+        )
+
+        XCTAssertEqual(redistributed.slots.first?.status, .completed)
+        XCTAssertEqual(redistributed.slots.first?.start, first.start)
+        XCTAssertEqual(redistributed.slots.dropFirst().first?.start, first.restEnd)
+        XCTAssertEqual(redistributed.plannedMl, 4000)
+    }
+
+    func testPartialLogKeepsTheStepWindow() {
+        let wake = date(7, 0)
+        let deadline = date(23, 0)
+        let base = HydrationPlanner.makePlan(
+            input(target: 4000, wake: wake, deadline: deadline, now: wake)
+        )
+        guard let first = base.slots.first else { return XCTFail("expected slots") }
+        let now = first.start.addingTimeInterval(120)
+        let applied = HydrationPlanner.apply(
+            entries: [(date: first.start.addingTimeInterval(60), amountMl: 250)],
+            to: base,
+            now: now
+        )
+        let redistributed = HydrationPlanner.redistribute(
+            applied,
+            targetMl: 4000,
+            consumedMl: 250,
+            now: now
+        )
+
+        XCTAssertEqual(redistributed.slots.first?.start, first.start)
+        XCTAssertEqual(redistributed.slots.first?.consumedMl, 250)
+        XCTAssertEqual(redistributed.slots.first?.remainingMl, 250)
+        XCTAssertEqual(redistributed.slots.first?.dueMl, 500)
+        XCTAssertEqual(redistributed.plannedMl, 4000)
+    }
+
+    func testOverDrinkingReducesFutureSteps() {
+        let wake = date(7, 0)
+        let deadline = date(23, 0)
+        let base = HydrationPlanner.makePlan(
+            input(target: 4000, wake: wake, deadline: deadline, now: wake)
+        )
+        guard let first = base.slots.first else { return XCTFail("expected slots") }
+        let now = first.start.addingTimeInterval(120)
+        let applied = HydrationPlanner.apply(
+            entries: [(date: first.start.addingTimeInterval(60), amountMl: 1500)],
+            to: base,
+            now: now
+        )
+        let redistributed = HydrationPlanner.redistribute(
+            applied,
+            targetMl: 4000,
+            consumedMl: 1500,
+            now: now
+        )
+
+        XCTAssertEqual(redistributed.slots.first?.dueMl, first.dueMl)
+        let futureDue = redistributed.slots.dropFirst().reduce(0) { $0 + $1.dueMl }
+        XCTAssertEqual(futureDue, 2500)
+    }
+
+    func testMissedWindowMovesVolumeForwardWithoutLosingTheTarget() {
+        let wake = date(7, 0)
+        let deadline = date(23, 0)
+        let base = HydrationPlanner.makePlan(
+            input(target: 4000, wake: wake, deadline: deadline, now: wake)
+        )
+        guard let first = base.slots.first else { return XCTFail("expected slots") }
+        let now = first.restEnd.addingTimeInterval(60)
+        let applied = HydrationPlanner.apply(entries: [], to: base, now: now)
+        let redistributed = HydrationPlanner.redistribute(
+            applied,
+            targetMl: 4000,
+            consumedMl: 0,
+            now: now
+        )
+
+        XCTAssertEqual(redistributed.slots.first?.status, .missed)
+        XCTAssertEqual(redistributed.plannedMl, 4000)
+        let futureDue = redistributed.slots.dropFirst().reduce(0) { $0 + $1.dueMl }
+        XCTAssertEqual(futureDue, 4000)
     }
 
     func testRoutineWakeUsesConfiguredTime() {

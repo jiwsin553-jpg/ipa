@@ -217,6 +217,8 @@ struct DashboardView: View {
             ActiveStepCard(slot: active)
         } else if let resting = model.plan.restingSlot {
             RestStepCard(slot: resting, next: model.plan.nextSlot)
+        } else if let completed = model.plan.completedSlot {
+            RestStepCard(slot: completed, next: model.plan.nextSlot)
         } else if let next = model.plan.nextSlot {
             UpcomingStepCard(slot: next)
         } else if model.plan.feasibility == .pastDeadline {
@@ -412,6 +414,11 @@ struct ActiveStepCard: View {
     @Environment(\.colorScheme) private var scheme
     var slot: PlanSlot
 
+    private var stepOptions: [Int] {
+        let presets = [100, 250, 500].filter { $0 <= slot.remainingMl }
+        return presets.isEmpty ? [max(25, min(100, slot.remainingMl))] : presets
+    }
+
     var body: some View {
         let t = Theme(scheme: scheme)
         VStack(alignment: .leading, spacing: 16) {
@@ -449,7 +456,7 @@ struct ActiveStepCard: View {
             }
 
             HStack(spacing: 10) {
-                ForEach(Array([100, 250, 500].filter { $0 <= max(slot.remainingMl, 100) }.prefix(3)), id: \.self) { amount in
+                ForEach(stepOptions, id: \.self) { amount in
                     Button {
                         withAnimation { model.log(amountMl: amount, source: "step") }
                     } label: {
