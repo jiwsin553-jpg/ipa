@@ -224,6 +224,29 @@ Depois: **Actions → iOS Signed IPA → Run workflow** e escolha o método:
 
 O artefato **`BznWater-signed-ipa`** contém o `.ipa` e o `SHA256.txt`.
 
+#### C.4 — Resultado já gerado
+
+O workflow **iOS Build** rodou com sucesso no macOS da nuvem:
+
+- Run: <https://github.com/jiwsin553-jpg/ipa/actions/runs/47024872649>
+- Testes do `HydrationPlanner`: **aprovados**
+- App compilado para `iphoneos` (arm64), widget embutido em `PlugIns/BznWaterWidget.appex`
+- `BznWater-unsigned.ipa` gerado (≈ 1,0 MB)
+
+SHA-256:
+
+```
+0533ecbc532e81085a3cb83935b834da14286cfcd8b72812be88fbfe400ac8ca
+```
+
+O arquivo está em `BznWater-unsigned.ipa` na raiz do projeto. Para instalar, assine com o **Sideloadly**:
+
+1. Instale o Sideloadly no PC e conecte o iPhone por USB.
+2. Arraste `BznWater-unsigned.ipa` para o Sideloadly.
+3. Informe seu Apple ID, clique em **Start** e aguarde.
+4. No iPhone: **Ajustes → Geral → VPN e Gerenciamento de Dispositivos** e confie no perfil.
+5. Se o app não abrir (conta grátis), ative o **Modo de Desenvolvedor** em Ajustes → Privacidade e Segurança.
+
 `ExportOptions.plist` já está incluído no repositório — troque `SEU_TEAM_ID` pelo seu Team ID antes de exportar:
 
 ```xml
