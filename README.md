@@ -228,15 +228,15 @@ O artefato **`BznWater-signed-ipa`** contém o `.ipa` e o `SHA256.txt`.
 
 O workflow **iOS Build** rodou com sucesso no macOS da nuvem:
 
-- Run: <https://github.com/jiwsin553-jpg/ipa/actions/runs/47024872649>
-- Testes do `HydrationPlanner`: **aprovados**
+- Run: <https://github.com/jiwsin553-jpg/ipa/actions/runs/47027329866>
+- Testes do `HydrationPlanner`: **aprovados** (12 testes)
 - App compilado para `iphoneos` (arm64), widget embutido em `PlugIns/BznWaterWidget.appex`
 - `BznWater-unsigned.ipa` gerado (≈ 1,0 MB)
 
 SHA-256:
 
 ```
-0533ecbc532e81085a3cb83935b834da14286cfcd8b72812be88fbfe400ac8ca
+1f4e3870a9d183780705c6fc9f54599059ed41a5a597a7a33aac9c8bbf66b27a
 ```
 
 O arquivo está em `BznWater-unsigned.ipa` na raiz do projeto. Para instalar, assine com o **Sideloadly**:
