@@ -99,7 +99,19 @@ Meta 4.000 mL, acordou 11h, limite 23h, passo 500 mL, descanso 30 min → 8 etap
 - **Live Activity** e **Dynamic Island** em iOS 16.1+.
 - **Atalhos da Siri** ("Registrar água no Bzn Water").
 - **Configurações** completas, exportação CSV e exclusão de dados.
+- **Backup completo** em JSON (histórico + ajustes) com **restauração** por seletor de arquivos.
+- **Sequência de dias** que bateram a meta, exibida no Perfil.
+- **Versão e build** visíveis no Perfil (ex.: `v1.1 (2)`).
 - **Acessibilidade**: Dynamic Type, VoiceOver nos controles principais, contraste adequado.
+
+### Novidades da versão 1.1
+
+- Tema reformulado: fundo com luz ambiente, cartões com borda em gradiente, sombras mais suaves e anel com halo.
+- Ícone novo: gota com gradiente, brilho especular, ondas de fundo e monograma.
+- Horário de acordar corrigido: respeita o valor escolhido e não volta mais para meia-noite.
+- Menos ruído: o app só avisa quando há algo relevante (tempo insuficiente, limite, backup), em vez de confirmar cada ajuste.
+- Textos redundantes removidos do Dashboard e do Perfil.
+- Backup/restauração para atualizar ou reinstalar sem perder o histórico.
 
 ---
 
