@@ -101,8 +101,17 @@ Meta 4.000 mL, acordou 11h, limite 23h, passo 500 mL, descanso 30 min → 8 etap
 - **Configurações** completas, exportação CSV e exclusão de dados.
 - **Backup completo** em JSON (histórico + ajustes) com **restauração** por seletor de arquivos.
 - **Sequência de dias** que bateram a meta, exibida no Perfil.
-- **Versão e build** visíveis no Perfil (ex.: `v1.2 (3)`).
+- **Versão e build** visíveis no Perfil (ex.: `v1.3 (4)`).
 - **Acessibilidade**: Dynamic Type, VoiceOver nos controles principais, contraste adequado.
+
+### Novidades da versão 1.3
+
+- **Descanso respeitado**: ao concluir uma etapa, o app mostra o intervalo e não inicia outra hidratação na hora.
+- Etapas concluídas não voltam a aparecer como ativas ao registrar um gole.
+- Os horários das etapas ficam estáveis; apenas o volume restante é redistribuído.
+- Janelas perdidas empurram o volume para as etapas seguintes, sem cobrar compensação.
+- **Meta de treino opcional**: desligada por padrão, não aumenta mais a meta diária sem o usuário escolher no Treino.
+- Notificação de fim de janela mais clara (não afirma que a etapa foi concluída).
 
 ### Novidades da versão 1.2
 
@@ -132,6 +141,11 @@ O target `BznWaterTests` cobre:
 - acordar cedo e acordar tarde;
 - meta parcialmente concluída;
 - consumo antecipado/atrasado (via `apply`);
+- descanso preservado após concluir uma etapa;
+- registro parcial mantendo a janela da etapa;
+- excesso de consumo reduzindo as etapas futuras sem perder a meta;
+- janela perdida empurrando o volume para as próximas;
+- meta de treino opcional (desligada por padrão);
 - limite já passado;
 - tempo insuficiente (plano limitado com segurança);
 - meta concluída;
@@ -252,16 +266,16 @@ O artefato **`BznWater-signed-ipa`** contém o `.ipa` e o `SHA256.txt`.
 
 O workflow **iOS Build** rodou com sucesso no macOS da nuvem:
 
-- Run: <https://github.com/jiwsin553-jpg/ipa/actions/runs/47033363923>
-- Testes do `HydrationPlanner`: **aprovados** (15 testes)
-- Versão no bundle: **1.2 (3)**, iOS 16.0+, app e widget
+- Run: <https://github.com/jiwsin553-jpg/ipa/actions/runs/47176369137>
+- Testes do `HydrationPlanner`: **aprovados** (20 testes)
+- Versão no bundle: **1.3 (4)**, iOS 16.0+, app e widget
 - App compilado para `iphoneos` (arm64), widget embutido em `PlugIns/BznWaterWidget.appex`
-- `BznWater-unsigned.ipa` gerado (≈ 1,4 MB)
+- `BznWater-unsigned.ipa` gerado (≈ 1,5 MB)
 
 SHA-256:
 
 ```
-ce7e188b0af09bcbee880e90630f4f620158a815558c3404778e2c42e7c24eb3
+796d3c8cc0bc2273920457b6ec92cf39f96fac6c409fdf13b6c168fa378b5fe5
 ```
 
 O arquivo está em `BznWater-unsigned.ipa` na raiz do projeto. Para instalar, assine com o **Sideloadly**:
