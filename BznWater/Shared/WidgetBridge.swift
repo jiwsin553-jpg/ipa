@@ -14,13 +14,15 @@ enum WidgetBridge {
         var targetMl: Int
         var nextStep: Date?
         var stepMl: Int
+        var style: String
     }
 
-    static func push(consumedMl: Int, targetMl: Int, nextStep: Date?, stepMl: Int) {
+    static func push(consumedMl: Int, targetMl: Int, nextStep: Date?, stepMl: Int, style: String) {
         guard let d = defaults else { return }
         d.set(consumedMl, forKey: "consumedMl")
         d.set(targetMl, forKey: "targetMl")
         d.set(stepMl, forKey: "stepMl")
+        d.set(style, forKey: "widgetStyle")
         if let nextStep {
             d.set(nextStep.timeIntervalSince1970, forKey: "nextStepAt")
         } else {
@@ -30,14 +32,15 @@ enum WidgetBridge {
 
     static func read() -> Snapshot {
         guard let d = defaults else {
-            return Snapshot(consumedMl: 0, targetMl: 4000, nextStep: nil, stepMl: 500)
+            return Snapshot(consumedMl: 0, targetMl: 4000, nextStep: nil, stepMl: 500, style: "progress")
         }
         let next = d.object(forKey: "nextStepAt") as? Double
         return Snapshot(
             consumedMl: d.integer(forKey: "consumedMl"),
             targetMl: max(1000, d.integer(forKey: "targetMl")),
             nextStep: next.map(Date.init(timeIntervalSince1970:)),
-            stepMl: max(100, d.integer(forKey: "stepMl"))
+            stepMl: max(100, d.integer(forKey: "stepMl")),
+            style: d.string(forKey: "widgetStyle") ?? "progress"
         )
     }
 }

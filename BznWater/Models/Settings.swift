@@ -13,6 +13,23 @@ enum AppTheme: String, CaseIterable, Codable, Identifiable {
     }
 }
 
+enum WidgetStyle: String, CaseIterable, Codable, Identifiable {
+    case progress, nextSip
+    var id: String { rawValue }
+    var label: String {
+        switch self {
+        case .progress: return "Progresso"
+        case .nextSip: return "Próximo gole"
+        }
+    }
+    var detail: String {
+        switch self {
+        case .progress: return "Anel com o percentual do dia"
+        case .nextSip: return "Horário e volume da próxima etapa"
+        }
+    }
+}
+
 enum TrainingIntensity: String, CaseIterable, Codable, Identifiable {
     case light, moderate, intense
     var id: String { rawValue }
@@ -53,6 +70,7 @@ struct AppSettings: Codable, Equatable {
     var notificationLeadMinutes: Int = 20
     var soundEnabled: Bool = true
     var healthKitEnabled: Bool = false
+    var widgetStyle: WidgetStyle? = nil
 
     // Musculação
     var trainingEnabled: Bool = true
@@ -71,6 +89,9 @@ struct AppSettings: Codable, Equatable {
     var didMigrate = false
 
     var quickAmounts: [Int] = [100, 250, 500]
+
+    /// Defaults to progress for settings saved before the option existed.
+    var resolvedWidgetStyle: WidgetStyle { widgetStyle ?? .progress }
 
     func deadlineDate(on day: Date) -> Date {
         Calendar.current.date(bySettingHour: deadlineHour, minute: deadlineMinute, second: 0, of: day) ?? day

@@ -11,7 +11,7 @@ enum Brand {
     static let cardDark = Color(hex: 0x111A25)
     static let textDim = Color(hex: 0x8B98A8)
     static let lightBlue = Color(hex: 0x007AFF)
-    static let lightBg = Color(hex: 0xF3F7FC)
+    static let lightBg = Color(hex: 0xF1F5FA)
     static let lightText = Color(hex: 0x0E1726)
     static let lightDim = Color(hex: 0x667085)
 
@@ -82,9 +82,9 @@ struct Theme {
     var cardStroke: LinearGradient {
         LinearGradient(
             colors: [
-                Brand.blue.opacity(scheme == .dark ? 0.30 : 0.18),
+                Brand.blue.opacity(scheme == .dark ? 0.30 : 0.24),
                 separator,
-                Brand.cyan.opacity(scheme == .dark ? 0.18 : 0.12)
+                Brand.cyan.opacity(scheme == .dark ? 0.18 : 0.16)
             ],
             startPoint: .topLeading,
             endPoint: .bottomTrailing
@@ -126,7 +126,7 @@ struct CardBackground: ViewModifier {
                             .strokeBorder(t.cardStroke, lineWidth: 1)
                     )
                     .shadow(
-                        color: Color.black.opacity(scheme == .dark ? 0.38 : 0.07),
+                        color: Color.black.opacity(scheme == .dark ? 0.38 : 0.09),
                         radius: 22,
                         y: 10
                     )

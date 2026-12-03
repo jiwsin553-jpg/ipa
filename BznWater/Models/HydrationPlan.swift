@@ -74,7 +74,7 @@ enum PlanFeasibility: Equatable {
         case .ok:
             return nil
         case .tight:
-            return "Seu planejamento foi atualizado. Os próximos horários foram reorganizados de acordo com a sua rotina."
+            return nil
         case .unsafe(let required, let safe):
             return "O tempo restante não permite concluir \(Fmt.volume(required)) com segurança. Ajustamos para no máximo \(Fmt.volume(safe)) até o horário limite. Não tente compensar o volume atrasado de uma vez."
         case .pastDeadline:

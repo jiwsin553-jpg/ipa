@@ -52,11 +52,8 @@ struct ProfileView: View {
                 }
             }
             .fileImporter(isPresented: $showImporter, allowedContentTypes: [.json]) { result in
-                switch result {
-                case .success(let url):
+                if case .success(let url) = result {
                     model.importBackup(from: url)
-                case .failure:
-                    model.toast = "Importação cancelada."
                 }
             }
         }
@@ -109,13 +106,21 @@ struct ProfileView: View {
             }
             Divider().background(t.separator)
             row(t, icon: "square.and.arrow.up", title: "Exportar histórico", subtitle: "Arquivo CSV dos seus registros", tint: Brand.cyan) {
-                exportURL = model.exportCSV()
-                showShare = exportURL != nil
+                if let url = model.exportCSV() {
+                    exportURL = url
+                    showShare = true
+                } else {
+                    model.toast = "Não foi possível exportar o histórico."
+                }
             }
             Divider().background(t.separator)
             row(t, icon: "externaldrive.fill.badge.checkmark", title: "Backup completo", subtitle: "Histórico e ajustes em JSON", tint: Brand.violet) {
-                exportURL = model.exportBackup()
-                showShare = exportURL != nil
+                if let url = model.exportBackup() {
+                    exportURL = url
+                    showShare = true
+                } else {
+                    model.toast = "Não foi possível gerar o backup."
+                }
             }
             Divider().background(t.separator)
             row(t, icon: "arrow.down.doc.fill", title: "Restaurar backup", subtitle: "Importar um arquivo .json", tint: Brand.mint) {
@@ -129,8 +134,53 @@ struct ProfileView: View {
             row(t, icon: "bell.badge.fill", title: "Notificações", subtitle: model.settings.notificationsEnabled ? "Ativas" : "Desativadas", tint: .orange) {
                 Task { _ = await model.requestNotifications() }
             }
+            Divider().background(t.separator)
+            widgetRow(t)
         }
         .cardStyle(padding: 4)
+    }
+
+    private func widgetRow(_ t: Theme) -> some View {
+        Menu {
+            ForEach(WidgetStyle.allCases) { style in
+                Button {
+                    Haptics.tap(model.settings.hapticsEnabled)
+                    model.updateSettings { $0.widgetStyle = style }
+                } label: {
+                    if model.settings.resolvedWidgetStyle == style {
+                        Label(style.label, systemImage: "checkmark")
+                    } else {
+                        Text(style.label)
+                    }
+                }
+            }
+        } label: {
+            HStack(spacing: 14) {
+                ZStack {
+                    RoundedRectangle(cornerRadius: 11, style: .continuous)
+                        .fill(Brand.violet.opacity(0.14))
+                        .frame(width: 38, height: 38)
+                    Image(systemName: "rectangle.3.group.fill")
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(Brand.violet)
+                }
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Widget")
+                        .font(.system(.subheadline, design: .rounded).weight(.medium))
+                        .foregroundStyle(t.primaryText)
+                    Text(model.settings.resolvedWidgetStyle.detail)
+                        .font(.system(.caption2, design: .rounded))
+                        .foregroundStyle(t.secondaryText)
+                }
+                Spacer()
+                Image(systemName: "chevron.up.chevron.down")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(t.secondaryText)
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 12)
+        }
+        .accessibilityLabel("Estilo do widget: \(model.settings.resolvedWidgetStyle.label)")
     }
 
     private func row(_ t: Theme, icon: String, title: String, subtitle: String, tint: Color, action: @escaping () -> Void) -> some View {

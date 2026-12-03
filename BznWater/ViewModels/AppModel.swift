@@ -355,7 +355,8 @@ final class AppModel: ObservableObject {
             consumedMl: consumedToday,
             targetMl: targetToday,
             nextStep: plan.nextSlot?.start ?? plan.currentSlot?.start,
-            stepMl: plan.nextSlot?.dueMl ?? settings.preferredStepMl
+            stepMl: plan.nextSlot?.dueMl ?? settings.preferredStepMl,
+            style: settings.resolvedWidgetStyle.rawValue
         )
         WidgetCenter.shared.reloadAllTimelines()
     }

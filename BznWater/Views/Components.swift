@@ -171,6 +171,7 @@ struct StatTile: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .cardStyle(padding: 16)
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -203,6 +204,7 @@ struct QuickAmountButton: View {
             )
         }
         .buttonStyle(PressableStyle())
+        .accessibilityLabel("Registrar \(amount) mililitros")
     }
 }
 

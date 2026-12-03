@@ -95,14 +95,24 @@ Meta 4.000 mL, acordou 11h, limite 23h, passo 500 mL, descanso 30 min → 8 etap
 - **Notificações locais** (início de etapa, aviso de antecedência, fim de etapa, fim de intervalo, marcos 25/50/75/100%) com reagendamento completo a cada mudança, som próprio `BznDrop.wav` e janela de silêncio configurável.
 - **Histórico** com gráficos Swift Charts, calendário de intensidade, média, total, taxa de conclusão, sequência, treino × descanso e horas de maior consumo.
 - **Apple Saúde** opcional, com autorização explícita.
-- **Widget** pequeno/médio + tela bloqueada.
+- **Widget** pequeno/médio + tela bloqueada, com estilo escolhível (progresso ou próximo gole) e virada de dia automática.
 - **Live Activity** e **Dynamic Island** em iOS 16.1+.
 - **Atalhos da Siri** ("Registrar água no Bzn Water").
 - **Configurações** completas, exportação CSV e exclusão de dados.
 - **Backup completo** em JSON (histórico + ajustes) com **restauração** por seletor de arquivos.
 - **Sequência de dias** que bateram a meta, exibida no Perfil.
-- **Versão e build** visíveis no Perfil (ex.: `v1.1 (2)`).
+- **Versão e build** visíveis no Perfil (ex.: `v1.2 (3)`).
 - **Acessibilidade**: Dynamic Type, VoiceOver nos controles principais, contraste adequado.
+
+### Novidades da versão 1.2
+
+- Ícone com variantes **escura** e **tingida** para o iOS 18.
+- Widget configurável: **Progresso** (anel) ou **Próximo gole** (horário e volume), ajustável no Perfil.
+- Widget agora atualiza na virada do dia e inclui o tamanho retangular da tela bloqueada.
+- Sequência de dias e versão/build no Perfil.
+- Feedback claro quando um backup ou exportação falha.
+- Ajustes de contraste e sombra no tema claro.
+- Mais rótulos de VoiceOver nos atalhos de registro.
 
 ### Novidades da versão 1.1
 
@@ -126,7 +136,9 @@ O target `BznWaterTests` cobre:
 - tempo insuficiente (plano limitado com segurança);
 - meta concluída;
 - dia de treino × descanso;
-- horário limite configurado.
+- fases pré/durante/pós-treino;
+- horário limite configurado;
+- backup JSON (ida e volta) e compatibilidade de ajustes antigos.
 
 Rode com `⌘U` após selecionar um simulador iOS 16+.
 

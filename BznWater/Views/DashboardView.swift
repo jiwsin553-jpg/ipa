@@ -294,6 +294,7 @@ struct DashboardView: View {
                     )
                 }
                 .buttonStyle(PressableStyle())
+                .accessibilityLabel("Registrar garrafa de \(model.bottleMl) mililitros")
 
                 Button {
                     Haptics.tap(model.settings.hapticsEnabled)
@@ -316,6 +317,7 @@ struct DashboardView: View {
                     )
                 }
                 .buttonStyle(PressableStyle())
+                .accessibilityLabel("Registrar outro valor")
 
                 Button {
                     showEntries = true
@@ -337,6 +339,7 @@ struct DashboardView: View {
                     )
                 }
                 .buttonStyle(PressableStyle())
+                .accessibilityLabel("Ver registros de hoje")
             }
         }
         .padding(.top, 4)
@@ -366,24 +369,33 @@ struct DashboardView: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                 } else {
                     ForEach(Array(upcoming)) { slot in
-                        HStack(spacing: 12) {
-                            Text(Fmt.time(slot.start))
-                                .font(.system(.subheadline, design: .rounded).weight(.semibold))
-                                .foregroundStyle(t.primaryText)
-                                .frame(width: 52, alignment: .leading)
-                            Capsule().fill(Brand.blue.opacity(0.18)).frame(height: 4)
-                                .overlay(alignment: .leading) {
-                                    Capsule().fill(Brand.blue).frame(width: 8, height: 8)
-                                }
-                            Text("\(slot.dueMl) mL")
-                                .font(.system(.subheadline, design: .rounded).weight(.semibold))
-                                .foregroundStyle(Brand.cyan)
-                            Spacer()
-                            Image(systemName: "chevron.right")
-                                .font(.system(size: 11, weight: .bold))
-                                .foregroundStyle(t.secondaryText)
+                        Button {
+                            Haptics.selection(model.settings.hapticsEnabled)
+                            model.selectedTab = 1
+                        } label: {
+                            HStack(spacing: 12) {
+                                Text(Fmt.time(slot.start))
+                                    .font(.system(.subheadline, design: .rounded).weight(.semibold))
+                                    .foregroundStyle(t.primaryText)
+                                    .frame(width: 52, alignment: .leading)
+                                Capsule().fill(Brand.blue.opacity(0.18)).frame(height: 4)
+                                    .overlay(alignment: .leading) {
+                                        Capsule().fill(Brand.blue).frame(width: 8, height: 8)
+                                    }
+                                Text("\(slot.dueMl) mL")
+                                    .font(.system(.subheadline, design: .rounded).weight(.semibold))
+                                    .foregroundStyle(Brand.cyan)
+                                Spacer()
+                                Image(systemName: "chevron.right")
+                                    .font(.system(size: 11, weight: .bold))
+                                    .foregroundStyle(t.secondaryText)
+                            }
+                            .padding(.vertical, 6)
+                            .contentShape(Rectangle())
                         }
-                        .padding(.vertical, 6)
+                        .buttonStyle(PressableStyle())
+                        .accessibilityLabel("Etapa das \(Fmt.time(slot.start)), \(slot.dueMl) mililitros")
+                        .accessibilityHint("Abre o planejamento")
                     }
                 }
             }

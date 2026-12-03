@@ -179,6 +179,42 @@ final class HydrationPlannerTests: XCTestCase {
         XCTAssertEqual(restored.entries.first?.amountMl, 250)
     }
 
+    func testWidgetStyleDefaultsToProgressWhenMissing() throws {
+        var settings = AppSettings()
+        settings.widgetStyle = nil
+
+        let data = try JSONEncoder().encode(settings)
+        XCTAssertFalse(String(decoding: data, as: UTF8.self).contains("widgetStyle"))
+
+        let decoded = try JSONDecoder().decode(AppSettings.self, from: data)
+        XCTAssertEqual(decoded.resolvedWidgetStyle, .progress)
+
+        settings.widgetStyle = .nextSip
+        let data2 = try JSONEncoder().encode(settings)
+        let decoded2 = try JSONDecoder().decode(AppSettings.self, from: data2)
+        XCTAssertEqual(decoded2.resolvedWidgetStyle, .nextSip)
+    }
+
+    func testTrainingWindowTagsPhases() {
+        let plan = HydrationPlanner.makePlan(
+            HydrationPlanner.Input(
+                targetMl: 6000,
+                consumedMl: 0,
+                wakeDate: date(8, 0),
+                deadline: date(23, 0),
+                bottleMl: 1000,
+                preferredStepMl: 300,
+                restMinutes: 30,
+                trainingRange: date(18, 0)...date(19, 0),
+                now: date(8, 0)
+            )
+        )
+        XCTAssertEqual(plan.plannedMl, 6000)
+        XCTAssertTrue(plan.slots.contains { $0.phase == .preWorkout })
+        XCTAssertTrue(plan.slots.contains { $0.phase == .workout })
+        XCTAssertTrue(plan.slots.contains { $0.phase == .postWorkout })
+    }
+
     func testQuickGoalChangeKeepDates() {
         var settings = AppSettings()
         settings.deadlineHour = 23

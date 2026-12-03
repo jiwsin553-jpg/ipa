@@ -37,7 +37,8 @@ struct LogWaterIntent: AppIntent {
                 consumedMl: total,
                 targetMl: settings.target(for: Date()),
                 nextStep: nil,
-                stepMl: max(25, settings.preferredStepMl)
+                stepMl: max(25, settings.preferredStepMl),
+                style: settings.resolvedWidgetStyle.rawValue
             )
             WidgetCenter.shared.reloadAllTimelines()
         }
