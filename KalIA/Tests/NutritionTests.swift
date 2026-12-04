@@ -68,6 +68,9 @@ final class NutritionTests: XCTestCase {
         XCTAssertEqual(result.meals.count, 28)
         XCTAssertTrue(result.meals.allSatisfy { MealPlanner.eligible($0.recipe, profile: profile) })
         XCTAssertFalse(MealPlanner.shopping(result.meals, existing: []).isEmpty)
+        let sample = try XCTUnwrap(result.meals.first?.recipe.ingredients.first)
+        XCTAssertNil(MealPlanner.cost([sample], prices: [:]))
+        XCTAssertEqual(try XCTUnwrap(MealPlanner.cost([sample], prices: [sample.food.id: 10])), sample.baseAmount / 100, accuracy: 0.001)
         profile.prepMinutes = 0
         XCTAssertTrue(MealPlanner.generate(days: 1, starting: starting, profile: profile, recipes: library).meals.isEmpty)
         let times = MealPlanner.times(wake: 11 * 60, sleep: 22 * 60, workout: 16 * 60, count: 6)

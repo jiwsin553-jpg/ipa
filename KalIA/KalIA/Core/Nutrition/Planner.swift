@@ -4,6 +4,8 @@ struct PlanResult {
     var meals: [PlannedMeal]
     var average: Nutrients
     var messages: [String]
+    var estimatedCost: Double? = nil
+    var budgetExceeded = false
 }
 
 enum MealPlanner {
@@ -43,7 +45,7 @@ enum MealPlanner {
     }
 
     static func generate(days: Int, starting day: Date, profile: UserProfile, recipes: [Recipe],
-                         calendar: Calendar = .current) -> PlanResult {
+                         prices: [String: Double] = [:], calendar: Calendar = .current) -> PlanResult {
         let candidates = recipes.filter { eligible($0, profile: profile) }
         guard !candidates.isEmpty else {
             return PlanResult(meals: [], average: .zero, messages: ["Nenhuma receita atende às preferências, restrições e ao tempo informados."])
@@ -53,6 +55,8 @@ enum MealPlanner {
         var meals: [PlannedMeal] = []
         var uses: [String: Int] = [:]
         let dayCount = max(1, min(days, 7))
+        let budget = profile.weeklyBudget.map { $0 * Double(dayCount) / 7 }
+        let perSlotBudget = budget.map { $0 / Double(dayCount * max(1, slots.count)) }
         for offset in 0..<dayCount {
             guard let date = calendar.date(byAdding: .day, value: offset, to: calendar.startOfDay(for: day)) else { continue }
             var remaining = goal
@@ -68,7 +72,12 @@ enum MealPlanner {
                     let anchor = index == 0 && recipe.category == "Café da manhã" ? 0.16 : 0
                     let reuse = Double(uses[recipe.name, default: 0]) * 0.065
                     let bonus = Double(preferred) * 0.06 + Double(available) * 0.08 + economical + anchor
-                    return (scaled, similarity + reuse - bonus)
+                    let pricePenalty: Double
+                    if let available = perSlotBudget {
+                        let estimate = cost(scaled.ingredients, prices: prices)
+                        pricePenalty = estimate.map { max(0, $0 - available) / max(1, available) * 0.65 } ?? 0.18
+                    } else { pricePenalty = 0 }
+                    return (scaled, similarity + reuse + pricePenalty - bonus)
                 }
                 guard let selected = ranked.min(by: { $0.1 < $1.1 })?.0,
                       let time = dateAt(minute, from: date, calendar: calendar) else { continue }
@@ -83,10 +92,14 @@ enum MealPlanner {
         if error(average, goal) > 0.22 || meals.isEmpty {
             messages.append("As receitas disponíveis não atingem todas as metas. Revise os totais antes de usar o plano.")
         }
-        if profile.weeklyBudget != nil {
-            messages.append("O plano favorece receitas econômicas. O valor em reais depende dos preços locais.")
+        let estimated = cost(meals.flatMap(\.recipe.ingredients), prices: prices)
+        let budgetExceeded = budget.flatMap { limit in estimated.map { $0 > limit } } ?? false
+        if let budget {
+            if budgetExceeded { messages.append("O plano excede o orçamento de R$ \(budget.display) para o período. Ajuste as receitas, preços ou orçamento.") }
+            else if estimated == nil { messages.append("Cadastre os preços que faltam para verificar o orçamento de R$ \(budget.display) no período.") }
         }
-        return PlanResult(meals: meals, average: average, messages: messages)
+        return PlanResult(meals: meals, average: average, messages: messages,
+                          estimatedCost: estimated, budgetExceeded: budgetExceeded)
     }
 
     static func eligible(_ recipe: Recipe, profile: UserProfile) -> Bool {
@@ -165,6 +178,16 @@ enum MealPlanner {
             items[id] = item
         }
         return items.values.sorted { $0.name.localizedCompare($1.name) == .orderedAscending }
+    }
+
+    static func cost(_ entries: [MealEntry], prices: [String: Double]) -> Double? {
+        guard !entries.isEmpty else { return nil }
+        var total = 0.0
+        for entry in entries {
+            guard let price = prices[entry.food.id], (0...100_000).contains(price) else { return nil }
+            total += price * entry.baseAmount / 1000
+        }
+        return total
     }
 
     private static func matches(_ food: FoodItem, _ terms: String) -> Bool {

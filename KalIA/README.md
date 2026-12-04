@@ -51,10 +51,12 @@ Para reconstruir a TACO a partir do PDF oficial, use Python com **pdfplumber** e
 
 As referências de produto orientaram fluxos de foto, diário, busca e acompanhamento de nutrientes. A marca usa o monograma **B** com um recorte de raio conforme o briefing. A foto editorial gerada com ImageGen está em **KalIA/Resources/Assets.xcassets/BrazilianMeal.imageset**. Os ícones podem ser recriados com **Scripts/make-brand.py** e Pillow. [Calograph](https://play.google.com/store/apps/details?id=com.calograph.app) · [Cal AI](https://www.calai.app/) · [MyFitnessPal](https://support.myfitnesspal.com/hc/en-us/articles/360032624771-How-to-use-the-Barcode-Scanner) · [YAZIO](https://www.yazio.com/) · [FatSecret](https://www.fatsecret.com/br) · [Cronometer](https://cronometer.com/)
 
+Brief da fotografia no ImageGen integrado: prato feito caseiro com arroz branco, feijão carioca, peito de frango grelhado, couve e tomate em prato de cerâmica escura. Composição editorial fotorrealista 3:2, ângulo oblíquo superior, luz natural direcional, fundo de linho escuro e nenhuma marca ou texto.
+
 ## Limites desta entrega
 
 - A foto de refeição fica disponível como referência durante a seleção de alimentos e quantidades. O OCR Vision lê rótulos e exige a escolha da coluna, da base e a revisão dos valores. A fotografia da refeição usa identificação manual assistida, sem modelo de classificação ou estimativa de peso.
-- O planejador usa regras locais e uma biblioteca inicial de dez receitas. Ele informa desvios das metas e favorece receitas econômicas quando há orçamento informado. O total em reais depende dos preços locais. Restrições digitadas são confrontadas com os ingredientes conhecidos.
+- O planejador usa regras locais e uma biblioteca inicial de dez receitas. Ele informa desvios das metas, considera os preços locais cadastrados e compara o custo estimado com o orçamento do período. Restrições digitadas são confrontadas com os ingredientes conhecidos.
 - O Bzn Coach responde por regras a partir do diário e do catálogo. Para futuras integrações com Bzn Water e HealthKit, o domínio define o contrato de leitura autorizada **WellnessImportSource**. Os conectores ainda precisam ser implementados.
 - O armazenamento usa um estado de domínio versionado em Core Data. Mudanças futuras de formato exigirão a migração correspondente.
 - A compilação com SDK iOS, os testes XCTest e a geração do IPA são executados pelo runner macOS do GitHub Actions.

@@ -21,6 +21,7 @@ struct PlannerView: View {
                 Button("Gerar sugestões") { generate() }.buttonStyle(KalAction())
                 NavigationLink { RecipeLibraryView() } label: { Label("Receitas", systemImage: "book") }
                 NavigationLink { ShoppingView() } label: { Label("Lista de compras", systemImage: "cart") }
+                NavigationLink { IngredientPricesView() } label: { Label("Preços locais", systemImage: "tag") }
                 Button { wake = model.data.profile?.waking ?? 420; adjusting = true } label: {
                     Label("Ajustar horários de hoje", systemImage: "clock.arrow.circlepath")
                 }.disabled(model.data.plan.isEmpty)
@@ -28,13 +29,16 @@ struct PlannerView: View {
             if let proposal {
                 Section("Revisão") {
                     LabeledContent("Média diária sugerida") { NutritionLine(total: proposal.average) }
+                    if let estimated = proposal.estimatedCost {
+                        LabeledContent("Custo estimado do plano", value: "R$ \(estimated.display)")
+                    }
                     ForEach(proposal.messages, id: \.self) { Text($0).font(.footnote) }
                     ForEach(proposal.meals) { item in planRow(item) }
                     if !proposal.meals.isEmpty {
                         Button("Aplicar planejamento") {
                             if model.data.plan.isEmpty { apply() }
                             else { replacing = true }
-                        }
+                        }.disabled(proposal.budgetExceeded)
                     }
                     Button("Descartar sugestões", role: .cancel) { self.proposal = nil }
                 }
@@ -57,6 +61,7 @@ struct PlannerView: View {
         .navigationTitle("Plano alimentar")
         .onChange(of: days) { _ in proposal = nil }
         .onChange(of: start) { _ in proposal = nil }
+        .onChange(of: model.data.settings.foodPrices) { _ in proposal = nil }
         .sheet(item: $registration) { meal in NavigationStack { MealEditor(meal: meal) } }
         .sheet(isPresented: $adjusting) {
             NavigationStack {
@@ -86,7 +91,8 @@ struct PlannerView: View {
     private func generate() {
         guard let profile = model.data.profile else { return }
         let library = MealPlanner.library(model.catalog) + model.data.recipes
-        proposal = MealPlanner.generate(days: days, starting: start, profile: profile, recipes: library)
+        proposal = MealPlanner.generate(days: days, starting: start, profile: profile, recipes: library,
+                                        prices: model.data.settings.foodPrices ?? [:])
     }
 
     private func apply() {

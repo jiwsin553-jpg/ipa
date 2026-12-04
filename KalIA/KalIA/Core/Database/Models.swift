@@ -27,6 +27,11 @@ struct FoodItem: Codable, Identifiable {
     var source = FoodSource.manual
     var updated: String? = nil
     var micronutrients: [String: Double]? = nil
+    var originalSource: FoodSource? = nil
+
+    var attribution: String {
+        originalSource.map { "\(source.rawValue) · \($0.rawValue)" } ?? source.rawValue
+    }
 
     var valid: Bool {
         !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty &&
@@ -153,6 +158,7 @@ struct Preferences: Codable {
     var silentEnd = 420
     var reminders = Reminder.names.map { Reminder(title: $0) }
     var mealNames = Meal.defaults
+    var foodPrices: [String: Double]? = nil
 }
 
 struct AppData: Codable {
@@ -179,6 +185,7 @@ struct AppData: Codable {
         (meals + favorites).allSatisfy { unique($0.entries, id: \.id) && $0.entries.allSatisfy(\.valid) } &&
         (recipes + plan.map(\.recipe)).allSatisfy { unique($0.ingredients, id: \.id) && $0.ingredients.allSatisfy(\.valid) } &&
         progress.allSatisfy(\.valid) && shopping.allSatisfy { (0...100_000).contains($0.amount) } &&
+        (settings.foodPrices?.values.allSatisfy { (0...100_000).contains($0) } ?? true) &&
         unique(settings.reminders, id: \.id) && (0..<1440).contains(settings.silentStart) &&
         (0..<1440).contains(settings.silentEnd) &&
         settings.reminders.allSatisfy { (0..<1440).contains($0.minute) && (0...7).contains($0.weekday) }
@@ -204,7 +211,7 @@ struct AppData: Codable {
                 return [meal.date.ISO8601Format().csvCell, meal.name.csvCell, entry.food.name.csvCell,
                         entry.amount.display.csvCell, entry.unit.csvCell, total.kcal.display.csvCell,
                         (total.protein?.display ?? "").csvCell, (total.carbs?.display ?? "").csvCell,
-                        (total.fat?.display ?? "").csvCell, (total.fiber?.display ?? "").csvCell, entry.food.source.rawValue.csvCell]
+                        (total.fat?.display ?? "").csvCell, (total.fiber?.display ?? "").csvCell, entry.food.attribution.csvCell]
                     .joined(separator: ";")
             }
         }

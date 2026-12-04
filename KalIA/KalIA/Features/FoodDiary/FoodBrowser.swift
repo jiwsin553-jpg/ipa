@@ -37,7 +37,7 @@ struct FoodBrowser: View {
                         VStack(alignment: .leading, spacing: 4) {
                             Text(food.name).foregroundStyle(.primary)
                             if let brand = food.brand, !brand.isEmpty { Text(brand).font(.caption).foregroundStyle(.secondary) }
-                            Text("\(food.nutrients.kcal.display) kcal / 100 \(food.basis.rawValue) · \(food.source.rawValue)")
+                            Text("\(food.nutrients.kcal.display) kcal / 100 \(food.basis.rawValue) · \(food.attribution)")
                                 .font(.caption).foregroundStyle(.secondary)
                         }.padding(.vertical, 3)
                     }
@@ -191,9 +191,10 @@ struct FoodEntryEditor: View {
                     if let brand = draft.brand, !brand.isEmpty { Text(brand) }
                     Text("A cada 100 \(draft.basis.rawValue)").font(.caption)
                     NutritionLine(total: draft.nutrients)
-                    Text(draft.source.rawValue).font(.caption).foregroundStyle(.secondary)
+                    Text(draft.attribution).font(.caption).foregroundStyle(.secondary)
                     if let updated = draft.updated { Text("Dados de \(updated)").font(.caption) }
-                    if draft.source == .openFoodFacts, let url = URL(string: "https://world.openfoodfacts.org/") {
+                    if (draft.source == .openFoodFacts || draft.originalSource == .openFoodFacts),
+                       let url = URL(string: "https://world.openfoodfacts.org/") {
                         Link("Consultar fonte Open Food Facts", destination: url)
                     }
                     Button("Corrigir informações") { editing = true }
@@ -283,6 +284,7 @@ struct FoodEntryEditor: View {
             item.name = item.name.trimmingCharacters(in: .whitespacesAndNewlines)
             if item.source != .manual {
                 item.id = UUID().uuidString
+                item.originalSource = item.source
                 item.source = .manual
             }
             item.updated = Date.now.ISO8601Format()
