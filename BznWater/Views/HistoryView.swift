@@ -22,6 +22,7 @@ struct HistoryView: View {
             ScrollView(showsIndicators: false) {
                 VStack(spacing: 16) {
                     summary(t)
+                    weekReviewCard(t)
                     chartCard(t)
                     calendarCard(t)
                     comparisonCard(t)
@@ -65,23 +66,6 @@ struct HistoryView: View {
         return Int(Double(done) / Double(records.count) * 100)
     }
 
-    private var streak: Int {
-        var count = 0
-        let calendar = Calendar.current
-        let sorted = model.history.sorted { $0.day > $1.day }
-        var expected = calendar.startOfDay(for: Date())
-        for record in sorted {
-            guard calendar.isDate(record.day, inSameDayAs: expected) else { break }
-            if record.completed {
-                count += 1
-                expected = calendar.date(byAdding: .day, value: -1, to: expected) ?? expected
-            } else {
-                break
-            }
-        }
-        return count
-    }
-
     private var trainingAverage: Int {
         let items = model.history.filter { $0.wasTrainingDay }
         guard !items.isEmpty else { return 0 }
@@ -104,9 +88,61 @@ struct HistoryView: View {
             }
             HStack(spacing: 12) {
                 StatTile(icon: "target", value: "\(completionRate)%", caption: "Metas concluídas", tint: Brand.cyan)
-                StatTile(icon: "flame.fill", value: "\(streak) dias", caption: "Sequência atual", tint: .orange)
+                StatTile(icon: "flame.fill", value: "\(model.currentStreak) dias", caption: "Sequência atual", tint: .orange)
             }
         }
+    }
+
+    // MARK: Week in review
+
+    private func weekReviewCard(_ t: Theme) -> some View {
+        let review = model.weekReview
+        return VStack(alignment: .leading, spacing: 14) {
+            SectionHeader(title: "Semana em revista", subtitle: "Últimos 7 dias")
+            if !review.hasData {
+                Text("Ainda não há registros suficientes. Sua semana aparece aqui conforme você registra.")
+                    .font(.system(.caption, design: .rounded))
+                    .foregroundStyle(t.secondaryText)
+            } else {
+                HStack(spacing: 12) {
+                    reviewTile(t, title: "Média", value: Fmt.volume(review.averageMl), tint: Brand.cyan)
+                    reviewTile(t, title: "Metas", value: "\(review.completedDays)/7", tint: Brand.blue)
+                    reviewTile(t, title: "Total", value: Fmt.volume(review.totalMl), tint: Brand.violet)
+                }
+                HStack(spacing: 8) {
+                    Image(systemName: review.trendMl >= 0 ? "arrow.up.right" : "arrow.down.right")
+                        .font(.system(size: 11, weight: .bold))
+                        .foregroundStyle(review.trendMl >= 0 ? Brand.cyan : .orange)
+                    Text(review.trendMl == 0
+                         ? "Mesmo ritmo da semana anterior."
+                         : "\(review.trendMl > 0 ? "Mais" : "Menos") \(Fmt.volume(abs(review.trendMl))) por dia que na semana anterior.")
+                        .font(.system(.caption2, design: .rounded))
+                        .foregroundStyle(t.secondaryText)
+                }
+                if let best = review.bestDay {
+                    Text("Melhor dia: \(Fmt.longDate.string(from: best.day).capitalized(with: Locale(identifier: "pt_BR"))) · \(Fmt.volume(Int(best.consumedMl)))")
+                        .font(.system(.caption2, design: .rounded))
+                        .foregroundStyle(t.secondaryText)
+                }
+            }
+        }
+        .cardStyle()
+    }
+
+    private func reviewTile(_ t: Theme, title: String, value: String, tint: Color) -> some View {
+        VStack(spacing: 4) {
+            Text(value)
+                .font(.system(.subheadline, design: .rounded).weight(.bold))
+                .foregroundStyle(t.primaryText)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+            Text(title)
+                .font(.system(.caption2, design: .rounded))
+                .foregroundStyle(tint)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 10)
+        .background(t.cardElevated, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
     }
 
     // MARK: Chart

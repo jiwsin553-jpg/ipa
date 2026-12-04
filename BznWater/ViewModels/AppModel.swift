@@ -1,8 +1,53 @@
 import Foundation
 import CoreData
 import SwiftUI
+import UIKit
 import Combine
 import WidgetKit
+
+enum DayPace {
+    case ahead, onTrack, behind, idle
+
+    var label: String {
+        switch self {
+        case .ahead: return "Adiantado"
+        case .onTrack: return "No ritmo"
+        case .behind: return "Atrasado"
+        case .idle: return "Comece o dia"
+        }
+    }
+}
+
+struct WeekReview {
+    var records: [DayRecord]
+    var completedDays: Int
+    var averageMl: Int
+    var totalMl: Int
+    var bestDay: DayRecord?
+    var previousAverageMl: Int
+
+    var hasData: Bool { records.contains { $0.consumedMl > 0 } }
+    var trendMl: Int { averageMl - previousAverageMl }
+}
+
+struct WorkoutSummary {
+    var start: Date
+    var end: Date
+    var consumedMl: Int
+    var plannedMl: Int
+
+    var progress: Double {
+        guard plannedMl > 0 else { return 0 }
+        return min(1, Double(consumedMl) / Double(plannedMl))
+    }
+
+    var message: String {
+        if plannedMl == 0 { return "Sem meta específica para a janela do treino." }
+        if progress >= 0.99 { return "Você cumpriu a meta de hidratação do treino." }
+        if progress >= 0.6 { return "Boa parte da meta do treino foi cumprida. Complete o restante com calma." }
+        return "O treino consumiu pouco da meta. Beba com calma nas próximas horas, sem compensar de uma vez."
+    }
+}
 
 @MainActor
 final class AppModel: ObservableObject {
@@ -19,7 +64,11 @@ final class AppModel: ObservableObject {
 
     private var lastThreshold = 0
     private var lastThresholdDay = Calendar.current.startOfDay(for: Date())
+    private var currentDay = Calendar.current.startOfDay(for: Date())
     private var ticker: AnyCancellable?
+    private var settingsObserver: AnyCancellable?
+    private var toastWorkItem: DispatchWorkItem?
+    private let lastOpenDayKey = "bzn.lastOpenDay"
 
     var settings: AppSettings { settingsStore.settings }
     var theme: Theme { Theme(scheme: .dark) }
@@ -27,6 +76,12 @@ final class AppModel: ObservableObject {
     init(persistence: PersistenceController = .shared, settingsStore: SettingsStore = SettingsStore()) {
         self.persistence = persistence
         self.settingsStore = settingsStore
+        // AppSettings lives inside SettingsStore. Forward its changes so every
+        // view observing AppModel refreshes immediately (pet, theme, toggles).
+        settingsObserver = settingsStore.objectWillChange.sink { [weak self] _ in
+            self?.objectWillChange.send()
+        }
+        WaterLogService.shared.drainWidgetQueue(persistence: persistence, settingsStore: settingsStore)
         reload()
         showOnboarding = !settings.onboardingDone
         startTicker()
@@ -35,7 +90,7 @@ final class AppModel: ObservableObject {
     // MARK: - Derived values
 
     var consumedToday: Int { entries.reduce(0) { $0 + Int($1.amountMl) } }
-    var targetToday: Int { plan.targetMl > 0 ? plan.targetMl : settings.target(for: Date()) }
+    var targetToday: Int { settings.resolvedTargetMl }
     var remainingMl: Int { max(0, targetToday - consumedToday) }
     var progress: Double { targetToday > 0 ? min(1, Double(consumedToday) / Double(targetToday)) : 0 }
     var percent: Int { Int((progress * 100).rounded()) }
@@ -47,6 +102,7 @@ final class AppModel: ObservableObject {
 
     var statusLabel: String {
         if isGoalReached { return "Meta concluída" }
+        if settings.notificationsPaused && settings.notificationsEnabled { return "Lembretes pausados" }
         if let active = plan.activeSlot { return active.progress > 0 ? "Hidratação em andamento" : "Hora de hidratar" }
         if plan.completedSlot != nil { return "Intervalo ativo" }
         if plan.feasibility == .pastDeadline { return "Horário limite encerrado" }
@@ -66,6 +122,100 @@ final class AppModel: ObservableObject {
     }
 
     var bottleMl: Int { max(100, settings.bottleMl) }
+
+    // MARK: - Rhythm of the day
+
+    /// Share of the waking window that has already elapsed.
+    var expectedProgress: Double {
+        let now = Date()
+        let start = min(settings.wakeDate, now)
+        let deadline = settings.deadlineDate(on: now)
+        let total = deadline.timeIntervalSince(start)
+        guard total > 0 else { return 1 }
+        return min(1, max(0, now.timeIntervalSince(start) / total))
+    }
+
+    var expectedConsumedMl: Int { Int(Double(targetToday) * expectedProgress) }
+    var paceDeltaMl: Int { consumedToday - expectedConsumedMl }
+
+    var dayPace: DayPace {
+        if isGoalReached { return .ahead }
+        guard consumedToday > 0 else { return .idle }
+        let tolerance = max(150, targetToday / 20)
+        if paceDeltaMl > tolerance { return .ahead }
+        if paceDeltaMl < -tolerance { return .behind }
+        return .onTrack
+    }
+
+    var paceLabel: String { dayPace.label }
+
+    var paceDetail: String {
+        let delta = paceDeltaMl
+        let sign = delta >= 0 ? "+" : "−"
+        return "Esperado \(Fmt.volume(expectedConsumedMl)) até agora · \(sign)\(Fmt.volume(abs(delta)))"
+    }
+
+    var paceColor: Color {
+        switch dayPace {
+        case .ahead: return Brand.cyan
+        case .onTrack: return Brand.blue
+        case .behind: return .orange
+        case .idle: return Brand.textDim
+        }
+    }
+
+    // MARK: - Training
+
+    var isWorkoutWindow: Bool {
+        guard let range = settings.workoutRange(on: Date()) else { return false }
+        return range.contains(Date())
+    }
+
+    var postWorkoutSummary: WorkoutSummary? {
+        guard let range = settings.workoutRange(on: Date()), Date() >= range.upperBound else { return nil }
+        let consumed = entries
+            .filter { range.contains($0.date) }
+            .reduce(0) { $0 + Int($1.amountMl) }
+        return WorkoutSummary(
+            start: range.lowerBound,
+            end: range.upperBound,
+            consumedMl: consumed,
+            plannedMl: Int(Double(targetToday) * 0.2)
+        )
+    }
+
+    // MARK: - Week in review
+
+    var weekReview: WeekReview {
+        let calendar = Calendar.current
+        var byDay: [Date: DayRecord] = [:]
+        for record in history {
+            byDay[calendar.startOfDay(for: record.day)] = record
+        }
+        let today = calendar.startOfDay(for: Date())
+
+        let currentDays: [Date] = (0..<7).compactMap {
+            calendar.date(byAdding: .day, value: -$0, to: today)
+        }
+        let previousDays: [Date] = (7..<14).compactMap {
+            calendar.date(byAdding: .day, value: -$0, to: today)
+        }
+
+        let records = currentDays.compactMap { byDay[$0] }
+        let total = records.reduce(0) { $0 + Int($1.consumedMl) }
+        let average = total / 7
+        let previousTotal = previousDays.compactMap { byDay[$0] }.reduce(0) { $0 + Int($1.consumedMl) }
+        let best = records.max { $0.consumedMl < $1.consumedMl }
+
+        return WeekReview(
+            records: records,
+            completedDays: records.filter { $0.completed }.count,
+            averageMl: average,
+            totalMl: total,
+            bestDay: best,
+            previousAverageMl: previousTotal / 7
+        )
+    }
 
     /// Consecutive days that reached the goal, ending today or yesterday.
     var currentStreak: Int {
@@ -94,10 +244,22 @@ final class AppModel: ObservableObject {
     // MARK: - Loading
 
     func reload() {
+        finalizeElapsedDays()
         fetchTodayEntries()
         fetchHistory()
+        currentDay = Calendar.current.startOfDay(for: Date())
         rebuildPlan(anchor: settings.planGenerated ? nil : settings.wakeDate, silent: true)
         analyticsReset()
+    }
+
+    /// Called after Siri, the widget or a notification action wrote data.
+    func handleExternalChange() {
+        let refreshed = SettingsStore()
+        if refreshed.settings != settings {
+            settingsStore.settings = refreshed.settings
+        }
+        WaterLogService.shared.drainWidgetQueue(persistence: persistence, settingsStore: settingsStore)
+        reload()
     }
 
     private func fetchTodayEntries() {
@@ -123,6 +285,62 @@ final class AppModel: ObservableObject {
         return (try? context.fetch(request)) ?? []
     }
 
+    // MARK: - Day rollover
+
+    /// Snapshots every day that elapsed while the app was closed, then marks
+    /// today as the new reference. Empty days without a record are skipped.
+    private func finalizeElapsedDays() {
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: Date())
+        let stored = UserDefaults.standard.object(forKey: lastOpenDayKey) as? Date
+        let previous = calendar.startOfDay(for: stored ?? today)
+
+        if previous < today {
+            var day = previous
+            var safety = 0
+            while day < today && safety < 90 {
+                finalizeDay(day)
+                guard let next = calendar.date(byAdding: .day, value: 1, to: day) else { break }
+                day = next
+                safety += 1
+            }
+        }
+        UserDefaults.standard.set(today, forKey: lastOpenDayKey)
+    }
+
+    private func finalizeDay(_ day: Date) {
+        let calendar = Calendar.current
+        let start = calendar.startOfDay(for: day)
+        guard let end = calendar.date(byAdding: .day, value: 1, to: start) else { return }
+        let context = persistence.container.viewContext
+
+        let entriesRequest = NSFetchRequest<WaterEntry>(entityName: "WaterEntry")
+        entriesRequest.predicate = NSPredicate(
+            format: "date >= %@ AND date < %@",
+            start as NSDate,
+            end as NSDate
+        )
+        let total = (try? context.fetch(entriesRequest))?.reduce(0) { $0 + Int($1.amountMl) } ?? 0
+
+        let recordRequest = NSFetchRequest<DayRecord>(entityName: "DayRecord")
+        recordRequest.predicate = NSPredicate(format: "day == %@", start as NSDate)
+        recordRequest.fetchLimit = 1
+        let existing = (try? context.fetch(recordRequest))?.first
+        guard total > 0 || existing != nil else { return }
+
+        let record = existing ?? DayRecord(context: context)
+        if existing == nil {
+            record.id = UUID()
+            record.wasTrainingDay = settings.isTrainingDay(start)
+            record.wakeDate = settings.routineWake(on: start)
+        }
+        record.day = start
+        record.targetMl = existing?.targetMl ?? Int32(settings.resolvedTargetMl)
+        record.consumedMl = Int32(total)
+        record.completed = total >= Int(record.targetMl)
+        persistence.save()
+    }
+
     // MARK: - Planning
 
     /// Rebuilds the plan from the current instant. History is untouched:
@@ -140,9 +358,7 @@ final class AppModel: ObservableObject {
         let wake = anchor ?? settings.wakeDate
         let deadline = settings.deadlineDate(on: today)
         let target = settings.target(for: today)
-        let trainingRange: ClosedRange<Date>? = settings.workoutStart(on: today).map {
-            $0...$0.addingTimeInterval(TimeInterval(settings.trainingDurationMinutes * 60))
-        }
+        let trainingRange = settings.workoutRange(on: today)
 
         // Build the full-day schedule from the wake time, then apply what was
         // already logged and redistribute only the volume still needed. This
@@ -184,7 +400,7 @@ final class AppModel: ObservableObject {
         commitPlan(newPlan)
 
         if !silent, let warning = newPlan.feasibility.message {
-            toast = warning
+            showToast(warning)
         }
     }
 
@@ -192,9 +408,6 @@ final class AppModel: ObservableObject {
     /// the volume still needed. Step windows never move, so completing a step is
     /// followed by the scheduled rest instead of a brand-new step starting now.
     private func refreshPlan(now: Date = Date()) {
-        // Once the goal is reached the plan is empty; if the person deletes an
-        // entry (or a new day starts), rebuild the schedule instead of trying to
-        // redistribute over zero windows.
         guard !plan.slots.isEmpty else {
             rebuildPlan(anchor: nil, silent: true)
             return
@@ -236,7 +449,7 @@ final class AppModel: ObservableObject {
         rebuildPlan(anchor: Date())
         Haptics.success(settings.hapticsEnabled)
         if plan.feasibility == .pastDeadline {
-            toast = PlanFeasibility.pastDeadline.message
+            showToast(PlanFeasibility.pastDeadline.message ?? "")
         }
     }
 
@@ -270,26 +483,28 @@ final class AppModel: ObservableObject {
     func log(amountMl: Int, source: String = "quick", date: Date = Date()) {
         guard amountMl > 0 else { return }
         let before = isGoalReached
-        _ = persistence.newEntry(amountMl: amountMl, date: date, source: source)
-        persistence.save()
+        _ = WaterLogService.shared.log(
+            amountMl: amountMl,
+            date: date,
+            source: source,
+            persistence: persistence,
+            settingsStore: settingsStore
+        )
         fetchTodayEntries()
 
         Haptics.success(settings.hapticsEnabled)
-        if settings.healthKitEnabled {
-            Task { await HealthKitService.shared.save(amountMl: amountMl, at: date) }
-        }
 
         refreshPlan()
         handleMilestones(reachedGoalBefore: before)
         if isGoalReached {
             NotificationService.shared.notifyCompletion(targetMl: targetToday, settings: settings)
-            toast = "Meta de \(Fmt.volume(targetToday)) concluída. Excelente."
+            showToast("Meta de \(Fmt.volume(targetToday)) concluída. Excelente.")
         } else if amountMl >= 1000 {
-            toast = "Registro alto. Beba em intervalos — o restante do dia foi redistribuído com segurança."
+            showToast("Registro alto. Beba em intervalos — o restante do dia foi redistribuído com segurança.")
         } else if let warning = plan.feasibility.message {
-            toast = warning
+            showToast(warning)
         } else {
-            toast = "+\(amountMl) mL registrados"
+            showToast("+\(amountMl) mL registrados")
         }
     }
 
@@ -303,32 +518,34 @@ final class AppModel: ObservableObject {
         fetchTodayEntries()
         refreshPlan()
         Haptics.tap(settings.hapticsEnabled)
-        toast = "Registro removido"
+        showToast("Registro removido")
     }
 
     func undoLast() {
         guard let last = entries.last else {
-            toast = "Nenhum registro para desfazer"
+            showToast("Nenhum registro para desfazer")
             return
         }
         delete(last)
-        toast = "Último registro desfeito"
+        showToast("Último registro desfeito")
     }
 
     func update(entry: WaterEntry, amountMl: Int, date: Date) {
+        guard amountMl > 0 else { return }
         entry.amountMl = Int32(amountMl)
         entry.date = date
         persistence.save()
         fetchTodayEntries()
         refreshPlan()
-        toast = "Registro atualizado"
+        showToast("Registro atualizado")
     }
 
     func skipCurrentStep() {
-        guard let slot = plan.currentSlot else { return }
+        guard let slot = plan.activeSlot ?? plan.nextSlot else {
+            showToast("Nenhuma etapa disponível para pular")
+            return
+        }
         let now = Date()
-        // Drop the current step and let the remaining windows absorb its volume.
-        // The rest of the schedule (including the next rest) stays exactly as is.
         var newPlan = plan
         newPlan.slots.removeAll { $0.id == slot.id }
         newPlan = HydrationPlanner.apply(
@@ -345,11 +562,11 @@ final class AppModel: ObservableObject {
         newPlan.generatedAt = now
         commitPlan(newPlan)
         Haptics.warning(settings.hapticsEnabled)
-        toast = "Etapa das \(Fmt.time(slot.start)) pulada. O restante foi redistribuído."
+        showToast("Etapa das \(Fmt.time(slot.start)) pulada. O restante foi redistribuído.")
     }
 
     private func handleMilestones(reachedGoalBefore: Bool) {
-        guard settings.notificationsEnabled else { return }
+        guard settings.notificationsEnabled, !settings.notificationsPaused else { return }
         let thresholds = [25, 50, 75, 100]
         guard let crossed = thresholds.last(where: { percent >= $0 }),
               crossed > lastThreshold else { return }
@@ -358,6 +575,35 @@ final class AppModel: ObservableObject {
         if crossed >= 100 && !reachedGoalBefore {
             Haptics.success(settings.hapticsEnabled)
         }
+    }
+
+    // MARK: - Notifications
+
+    func requestNotifications() async -> Bool {
+        let granted = await NotificationService.shared.requestAuthorization()
+        if granted {
+            updateSettings {
+                $0.notificationsEnabled = true
+                $0.notificationsPausedUntil = nil
+            }
+        } else {
+            updateSettings { $0.notificationsEnabled = false }
+        }
+        return granted
+    }
+
+    func pauseNotifications(hours: Int) {
+        let until = Date().addingTimeInterval(TimeInterval(max(1, hours) * 3600))
+        // updateSettings -> rebuildPlan -> reschedule already clears the old
+        // queue and keeps the reminders scheduled after the pause.
+        updateSettings { $0.notificationsPausedUntil = until }
+        showToast("Lembretes pausados por \(hours) h")
+    }
+
+    func resumeNotifications() {
+        guard settings.notificationsPausedUntil != nil else { return }
+        updateSettings { $0.notificationsPausedUntil = nil }
+        showToast("Lembretes reativados")
     }
 
     // MARK: - Persistence of the day
@@ -389,21 +635,30 @@ final class AppModel: ObservableObject {
         rebuildPlan(anchor: settings.planGenerated ? nil : settings.wakeDate, silent: true)
     }
 
-    func completeOnboarding() {
-        settingsStore.update { $0.onboardingDone = true }
-        analyticsReset()
-        rebuildPlan(anchor: settings.wakeDate)
-        showOnboarding = false
+    /// Cosmetic changes (pet, theme, widget style) do not need a full replan.
+    func updateAppearance(_ block: (inout AppSettings) -> Void) {
+        settingsStore.update(block)
     }
 
     private func analyticsReset() {
         lastThreshold = [0, 25, 50, 75, 100].last { percent >= $0 } ?? 0
     }
 
-    func requestNotifications() async -> Bool {
-        let granted = await NotificationService.shared.requestAuthorization()
-        updateSettings { $0.notificationsEnabled = granted }
-        return granted
+    // MARK: - Toast
+
+    /// Serialized toast: a newer message always wins, and the pending dismissal
+    /// of an older one can never erase it.
+    func showToast(_ text: String) {
+        guard !text.isEmpty else { return }
+        toastWorkItem?.cancel()
+        toast = text
+        UIAccessibility.post(notification: .announcement, argument: text)
+        let item = DispatchWorkItem { [weak self] in
+            guard let self else { return }
+            withAnimation(.easeOut(duration: 0.25)) { self.toast = nil }
+        }
+        toastWorkItem = item
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2.6, execute: item)
     }
 
     // MARK: - Widget
@@ -427,6 +682,15 @@ final class AppModel: ObservableObject {
             .sink { [weak self] _ in
                 guard let self else { return }
                 let now = Date()
+                let today = Calendar.current.startOfDay(for: now)
+                if today != self.currentDay {
+                    self.currentDay = today
+                    self.reload()
+                    return
+                }
+                if let until = self.settings.notificationsPausedUntil, until <= now {
+                    self.updateSettings { $0.notificationsPausedUntil = nil }
+                }
                 var newPlan = HydrationPlanner.apply(
                     entries: self.entries.map { (date: $0.date, amountMl: Int($0.amountMl)) },
                     to: self.plan,
@@ -506,7 +770,7 @@ final class AppModel: ObservableObject {
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
 
         guard let data = try? Data(contentsOf: url) else {
-            toast = "Não foi possível ler o arquivo."
+            showToast("Não foi possível ler o arquivo.")
             return
         }
 
@@ -515,7 +779,7 @@ final class AppModel: ObservableObject {
         guard let file = try? decoder.decode(BackupFile.self, from: data),
               file.format == BackupFile.formatIdentifier,
               file.version <= BackupFile.currentVersion else {
-            toast = "Arquivo de backup inválido."
+            showToast("Arquivo de backup inválido.")
             return
         }
 
@@ -548,12 +812,16 @@ final class AppModel: ObservableObject {
         }
 
         try? context.save()
-        settingsStore.settings = file.settings
+        var imported = file.settings
+        imported.sanitize()
+        settingsStore.settings = imported
+        showOnboarding = !imported.onboardingDone
+        UserDefaults.standard.set(Calendar.current.startOfDay(for: Date()), forKey: lastOpenDayKey)
 
         fetchTodayEntries()
         fetchHistory()
         rebuildPlan(anchor: nil, silent: true)
-        toast = "Backup restaurado: \(file.entries.count) registros."
+        showToast("Backup restaurado: \(file.entries.count) registros.")
     }
 
     func deleteAllData() {
@@ -567,7 +835,7 @@ final class AppModel: ObservableObject {
         entries = []
         history = []
         rebuildPlan(anchor: Date(), silent: true)
-        toast = "Todos os dados foram apagados"
+        showToast("Todos os dados foram apagados")
     }
 }
 

@@ -6,8 +6,7 @@ struct OnboardingView: View {
     @Environment(\.colorScheme) private var scheme
     @State private var step = 0
     @State private var name = ""
-    @State private var weight = ""
-    @State private var target: Double = 4000
+    @State private var target: Double = 5000
     @State private var bottle: Double = 1000
     @State private var wake = Calendar.current.date(bySettingHour: 7, minute: 0, second: 0, of: Date()) ?? Date()
     @State private var deadline = Calendar.current.date(bySettingHour: 23, minute: 0, second: 0, of: Date()) ?? Date()
@@ -63,11 +62,7 @@ struct OnboardingView: View {
             ZStack {
                 Circle().fill(Brand.blue.opacity(0.1)).frame(width: 220, height: 220)
                 ProgressRing(progress: 0.62, size: 190, lineWidth: 14) {
-                    AnyView(
-                        Image(systemName: "drop.fill")
-                            .font(.system(size: 62, weight: .semibold))
-                            .foregroundStyle(Brand.gradient)
-                    )
+                    AnyView(BrandLogoView(size: 132))
                 }
             }
             Text("Bzn Water")
@@ -88,21 +83,13 @@ struct OnboardingView: View {
 
     private func identity(_ t: Theme) -> some View {
         VStack(alignment: .leading, spacing: 18) {
-            stepHeader(t, title: "Como podemos te chamar?", subtitle: "Usamos seu nome apenas para personalizar a experiência. Tudo fica no dispositivo.")
+            stepHeader(t, title: "Como podemos te chamar?", subtitle: "Usamos seu nome apenas para personalizar a experiência.")
             TextField("Nome ou apelido", text: $name)
                 .font(.system(.title3, design: .rounded))
                 .padding(16)
                 .background(t.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                 .foregroundStyle(t.primaryText)
-            HStack {
-                TextField("Peso (opcional)", text: $weight)
-                    .keyboardType(.decimalPad)
-                Text("kg").foregroundStyle(t.secondaryText)
-            }
-            .padding(16)
-            .background(t.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-            .foregroundStyle(t.primaryText)
-            Text("O peso não altera sua meta automaticamente. Ele só ajuda a contextualizar o modo musculação.")
+            Text("Nada sai deste iPhone.")
                 .font(.system(.caption, design: .rounded))
                 .foregroundStyle(t.secondaryText)
             Spacer()
@@ -121,7 +108,7 @@ struct OnboardingView: View {
                         .font(.system(.title2, design: .rounded).weight(.bold))
                         .foregroundStyle(Brand.blue)
                 }
-                Slider(value: $target, in: 1500...6000, step: 100).tint(Brand.blue)
+                Slider(value: $target, in: 4000...8000, step: 100).tint(Brand.blue)
             }
             .cardStyle()
 
@@ -160,7 +147,7 @@ struct OnboardingView: View {
             Toggle(isOn: $trainingEnabled) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Pratico musculação").font(.system(.subheadline, design: .rounded).weight(.medium))
-                    Text("Ativa metas e distribuição específicas")
+                    Text("Organiza as etapas ao redor do treino, sem mudar a meta")
                         .font(.system(.caption2, design: .rounded))
                         .foregroundStyle(t.secondaryText)
                 }
@@ -236,7 +223,7 @@ struct OnboardingView: View {
                 Label("Privacidade", systemImage: "lock.shield.fill")
                     .font(.system(.subheadline, design: .rounded).weight(.semibold))
                     .foregroundStyle(Brand.blue)
-                Text("Nenhum login, nenhum servidor. Seus dados ficam no iPhone. A integração com Apple Saúde é opcional e pede sua permissão.")
+                Text("Nenhum login, nenhum servidor e nenhuma integração com app de saúde. Seus dados ficam no iPhone.")
                     .font(.system(.caption, design: .rounded))
                     .foregroundStyle(t.secondaryText)
             }
@@ -299,14 +286,9 @@ struct OnboardingView: View {
 
     private func finishOnboarding() {
         finishing = true
-        let weightValue = Double(weight.replacingOccurrences(of: ",", with: ".")) ?? 0
         model.settingsStore.update { s in
             s.name = name
-            s.weightKg = weightValue
-            s.dailyTargetMl = Int(target)
-            s.trainingDayTargetMl = Int(target)
-            s.restDayTargetMl = Int(target)
-            s.trainingTargetEnabled = false
+            s.dailyTargetMl = max(AppSettings.minimumTargetMl, Int(target))
             s.bottleMl = Int(bottle)
             s.preferredStepMl = min(1000, max(250, Int(bottle) / 2))
             s.wakeHour = Calendar.current.component(.hour, from: wake)

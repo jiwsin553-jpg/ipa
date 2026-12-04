@@ -49,8 +49,11 @@ struct RootView: View {
         }
         .onChange(of: scenePhase) { phase in
             if phase == .active {
-                model.reload()
+                model.handleExternalChange()
             }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .bznExternalChange)) { _ in
+            model.handleExternalChange()
         }
         .onReceive(NotificationCenter.default.publisher(for: .bznNavigate)) { note in
             guard let raw = note.object as? String, let dest = AppRouter.Destination(rawValue: raw) else { return }
@@ -62,16 +65,12 @@ struct RootView: View {
             case .profile: model.selectedTab = 4
             }
         }
-        .overlay(alignment: .top) {
-            if let toast = model.toast, model.showOnboarding == false, model.selectedTab != 0 {
+        .overlay(alignment: .bottom) {
+            if let toast = model.toast, model.showOnboarding == false {
                 ToastView(text: toast)
-                    .padding(.top, 8)
-                    .transition(.move(edge: .top).combined(with: .opacity))
-                    .onAppear {
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 2.6) {
-                            withAnimation { model.toast = nil }
-                        }
-                    }
+                    .padding(.bottom, 96)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+                    .animation(.spring(response: 0.35, dampingFraction: 0.85), value: toast)
             }
         }
     }

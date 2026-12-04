@@ -9,6 +9,7 @@ struct ProfileView: View {
     @State private var confirmDelete = false
     @State private var showShare = false
     @State private var showImporter = false
+    @State private var showPetPicker = false
     @State private var exportURL: URL?
 
     var body: some View {
@@ -51,6 +52,10 @@ struct ProfileView: View {
                     ShareSheet(items: [exportURL])
                 }
             }
+            .sheet(isPresented: $showPetPicker) {
+                PetPickerSheet(selected: model.settings.selectedPet)
+                    .environmentObject(model)
+            }
             .fileImporter(isPresented: $showImporter, allowedContentTypes: [.json]) { result in
                 if case .success(let url) = result {
                     model.importBackup(from: url)
@@ -61,35 +66,41 @@ struct ProfileView: View {
 
     private func profileCard(_ t: Theme) -> some View {
         VStack(spacing: 14) {
-            ZStack {
-                Circle()
-                    .fill(Brand.gradient)
-                    .frame(width: 78, height: 78)
-                Text(initials)
-                    .font(.system(size: 30, weight: .bold, design: .rounded))
-                    .foregroundStyle(.white)
+            Button {
+                Haptics.selection(model.settings.hapticsEnabled)
+                showPetPicker = true
+            } label: {
+                PetAvatarView(pet: model.settings.selectedPet, size: 96)
             }
+            .buttonStyle(PressableStyle())
+            .accessibilityLabel("Trocar pet. Atual: \(model.settings.selectedPet.name)")
             VStack(spacing: 4) {
                 Text(model.settings.name.isEmpty ? "Atleta Bzn" : model.settings.name)
                     .font(.system(.title3, design: .rounded).weight(.bold))
                     .foregroundStyle(t.primaryText)
+                Text(model.settings.selectedPet.name)
+                    .font(.system(.caption, design: .rounded))
+                    .foregroundStyle(t.secondaryText)
             }
             HStack(spacing: 10) {
                 PillBadge(text: "Meta \(Fmt.volume(model.settings.dailyTargetMl))", tint: Brand.blue)
                 PillBadge(text: "Garrafa \(Fmt.shortVolume(model.settings.bottleMl))", tint: Brand.cyan)
-                if model.settings.weightKg > 0 {
-                    PillBadge(text: String(format: "%.0f kg", model.settings.weightKg), tint: t.secondaryText)
-                }
             }
+            Button {
+                Haptics.selection(model.settings.hapticsEnabled)
+                showPetPicker = true
+            } label: {
+                Text("Trocar companheiro")
+                    .font(.system(.caption, design: .rounded).weight(.semibold))
+                    .foregroundStyle(Brand.cyan)
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 7)
+                    .background(Brand.cyan.opacity(0.12), in: Capsule())
+            }
+            .buttonStyle(PressableStyle())
         }
         .frame(maxWidth: .infinity)
         .cardStyle(padding: 22)
-    }
-
-    private var initials: String {
-        let parts = model.settings.name.split(separator: " ").prefix(2)
-        let letters = parts.compactMap { $0.first }.map(String.init).joined()
-        return letters.isEmpty ? "B" : letters.uppercased()
     }
 
     private func statsRow(_ t: Theme) -> some View {
@@ -127,8 +138,8 @@ struct ProfileView: View {
                 showImporter = true
             }
             Divider().background(t.separator)
-            row(t, icon: "heart.fill", title: "Apple Saúde", subtitle: model.settings.healthKitEnabled ? "Integração ativa" : "Integração desativada", tint: .pink) {
-                toggleHealth()
+            row(t, icon: "pawprint.fill", title: "Companheiro", subtitle: model.settings.selectedPet.name, tint: Brand.violet) {
+                showPetPicker = true
             }
             Divider().background(t.separator)
             row(t, icon: "bell.badge.fill", title: "Notificações", subtitle: model.settings.notificationsEnabled ? "Ativas" : "Desativadas", tint: .orange) {
@@ -216,19 +227,6 @@ struct ProfileView: View {
         .buttonStyle(PressableStyle())
     }
 
-    private func toggleHealth() {
-        Task { @MainActor in
-            if model.settings.healthKitEnabled {
-                model.updateSettings { $0.healthKitEnabled = false }
-                model.toast = "Integração com Apple Saúde desativada"
-            } else {
-                let granted = await HealthKitService.shared.requestAuthorization()
-                model.updateSettings { $0.healthKitEnabled = granted }
-                model.toast = granted ? "Apple Saúde conectada" : "Permissão não concedida"
-            }
-        }
-    }
-
     private var appVersion: String {
         let info = Bundle.main.infoDictionary
         let short = info?["CFBundleShortVersionString"] as? String ?? "1.0"
@@ -238,9 +236,8 @@ struct ProfileView: View {
 
     private func aboutCard(_ t: Theme) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                Image(systemName: "drop.fill")
-                    .foregroundStyle(Brand.blue)
+            HStack(spacing: 8) {
+                BrandLogoView(size: 22, whiteSurface: scheme == .light)
                 Text("Bzn Water")
                     .font(.system(.subheadline, design: .rounded).weight(.bold))
                     .foregroundStyle(t.primaryText)

@@ -48,7 +48,6 @@ struct PlanSlot: Identifiable, Equatable {
     var consumedMl: Int
     var phase: PlanPhase
     var status: SlotStatus = .upcoming
-    var wasRescheduled = false
 
     var progress: Double {
         guard dueMl > 0 else { return 0 }
@@ -57,10 +56,7 @@ struct PlanSlot: Identifiable, Equatable {
 
     var remainingMl: Int { max(0, dueMl - consumedMl) }
 
-    func overlaps(_ range: ClosedRange<Date>?) -> Bool {
-        guard let range else { return false }
-        return start < range.upperBound && drinkEnd > range.lowerBound
-    }
+    var isOpen: Bool { status == .active || status == .upcoming || status == .resting }
 }
 
 enum PlanFeasibility: Equatable {
@@ -100,11 +96,14 @@ struct HydrationPlan {
     /// the following windows.
     var plannedMl: Int {
         slots.reduce(0) { total, slot in
-            let closedIncomplete = slot.status == .missed || slot.status == .resting
+            let closedIncomplete = slot.status == .missed || slot.status == .resting || slot.status == .skipped
             return total + (closedIncomplete ? min(slot.dueMl, slot.consumedMl) : slot.dueMl)
         }
     }
-    var lastEnd: Date? { slots.last?.restEnd }
+
+    /// Last scheduled sip of the day. Used by the dashboard without keeping
+    /// duplicated projections in the model.
+    var scheduledEnd: Date? { slots.last?.drinkEnd }
 
     static var empty: HydrationPlan {
         HydrationPlan(
@@ -146,9 +145,4 @@ struct HydrationPlan {
         }
     }
 
-    func projectedCompletion(consumedMl: Int) -> Date? {
-        guard let current = currentSlot else { return slots.last?.drinkEnd }
-        if consumedMl >= targetMl { return Date() }
-        return current.drinkEnd
-    }
 }

@@ -13,6 +13,9 @@ struct WorkoutView: View {
             ScrollView(showsIndicators: false) {
                 VStack(spacing: 16) {
                     statusCard(t)
+                    if model.postWorkoutSummary != nil {
+                        postWorkoutCard(t)
+                    }
                     configCard(t)
                     splitCard(t)
                     safetyCard(t)
@@ -49,11 +52,38 @@ struct WorkoutView: View {
                 HStack(spacing: 12) {
                     infoChip(t, icon: "clock", text: Fmt.time(start))
                     infoChip(t, icon: "timer", text: "\(model.settings.trainingDurationMinutes) min")
-                    infoChip(t, icon: "flame", text: model.settings.trainingIntensity.label)
+                    infoChip(t, icon: "target", text: "Meta única")
                 }
             }
         }
         .cardStyle()
+    }
+
+    @ViewBuilder
+    private func postWorkoutCard(_ t: Theme) -> some View {
+        if let summary = model.postWorkoutSummary {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack {
+                    Label("Resumo pós-treino", systemImage: "checkmark.circle.fill")
+                        .font(.system(.subheadline, design: .rounded).weight(.bold))
+                        .foregroundStyle(Brand.cyan)
+                    Spacer()
+                    Text("\(Int(summary.progress * 100))%")
+                        .font(.system(.subheadline, design: .rounded).weight(.bold))
+                        .foregroundStyle(Brand.cyan)
+                }
+                Text("\(Fmt.volume(summary.consumedMl)) de \(Fmt.volume(summary.plannedMl)) na janela do treino")
+                    .font(.system(.caption, design: .rounded))
+                    .foregroundStyle(t.secondaryText)
+                ProgressView(value: summary.progress)
+                    .tint(Brand.cyan)
+                Text(summary.message)
+                    .font(.system(.caption2, design: .rounded))
+                    .foregroundStyle(t.secondaryText)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .cardStyle()
+        }
     }
 
     private func infoChip(_ t: Theme, icon: String, text: String) -> some View {
@@ -155,52 +185,13 @@ struct WorkoutView: View {
 
                 divider(t)
 
-                HStack {
-                    Text("Intensidade")
-                        .font(.system(.subheadline, design: .rounded))
-                        .foregroundStyle(t.primaryText)
-                    Spacer()
-                    Picker("", selection: Binding(
-                        get: { model.settings.trainingIntensity },
-                        set: { v in model.updateSettings { $0.trainingIntensity = v } }
-                    )) {
-                        ForEach(TrainingIntensity.allCases) { Text($0.label).tag($0) }
-                    }
-                    .pickerStyle(.segmented)
-                    .frame(maxWidth: 210)
-                }
-                Text(model.settings.trainingIntensity.guidance)
-                    .font(.system(.caption2, design: .rounded))
-                    .foregroundStyle(t.secondaryText)
-
-                divider(t)
-
-                weightRow(t)
-
-                divider(t)
-
-                Toggle(isOn: Binding(
-                    get: { model.settings.resolvedTrainingTargetEnabled },
-                    set: { value in model.updateSettings { $0.trainingTargetEnabled = value } }
-                )) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Ajustar meta em dias de treino")
-                            .font(.system(.subheadline, design: .rounded).weight(.medium))
-                            .foregroundStyle(t.primaryText)
-                        Text("Opcional. Desligado, a meta diária vale para todos os dias.")
-                            .font(.system(.caption2, design: .rounded))
-                            .foregroundStyle(t.secondaryText)
-                    }
-                }
-                .tint(Brand.blue)
-
-                if model.settings.resolvedTrainingTargetEnabled {
-                    targetRow(t, title: "Meta em dia de treino", value: max(model.settings.dailyTargetMl, model.settings.trainingDayTargetMl)) { value in
-                        model.updateSettings { $0.trainingDayTargetMl = value }
-                    }
-                    targetRow(t, title: "Meta em dia de descanso", value: max(model.settings.dailyTargetMl, model.settings.restDayTargetMl)) { value in
-                        model.updateSettings { $0.restDayTargetMl = value }
-                    }
+                HStack(alignment: .top, spacing: 10) {
+                    Image(systemName: "info.circle.fill")
+                        .foregroundStyle(Brand.cyan)
+                    Text("O modo treino só reorganiza as etapas ao redor da musculação. Sua meta diária continua única e fixa, sem cálculo por peso ou intensidade.")
+                        .font(.system(.caption2, design: .rounded))
+                        .foregroundStyle(t.secondaryText)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
         }
@@ -234,45 +225,6 @@ struct WorkoutView: View {
         }
     }
 
-    private func weightRow(_ t: Theme) -> some View {
-        HStack {
-            Text("Peso corporal").font(.system(.subheadline, design: .rounded)).foregroundStyle(t.primaryText)
-            Spacer()
-            TextField("kg", text: Binding(
-                get: {
-                    model.settings.weightKg > 0 ? String(format: "%.1f", model.settings.weightKg) : ""
-                },
-                set: { newValue in
-                    let normalized = newValue.replacingOccurrences(of: ",", with: ".")
-                    model.updateSettings { $0.weightKg = max(0, Double(normalized) ?? 0) }
-                }
-            ))
-            .keyboardType(.decimalPad)
-            .multilineTextAlignment(.trailing)
-            .frame(width: 70)
-            .foregroundStyle(t.primaryText)
-            Text("kg").font(.system(.caption, design: .rounded)).foregroundStyle(t.secondaryText)
-        }
-    }
-
-    private func targetRow(_ t: Theme, title: String, value: Int, onChange: @escaping (Int) -> Void) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack {
-                Text(title).font(.system(.subheadline, design: .rounded)).foregroundStyle(t.primaryText)
-                Spacer()
-                Text(Fmt.volume(value))
-                    .font(.system(.subheadline, design: .rounded).weight(.bold))
-                    .foregroundStyle(Brand.blue)
-            }
-            Slider(
-                value: Binding(get: { Double(value) }, set: { onChange(Int($0 / 100) * 100) }),
-                in: 2000...6000,
-                step: 100
-            )
-            .tint(Brand.blue)
-        }
-    }
-
     // MARK: Split
 
     private func splitCard(_ t: Theme) -> some View {
@@ -283,7 +235,7 @@ struct WorkoutView: View {
                 splitRow(t, phase: "Durante o treino", detail: "\(Fmt.time(start)) – \(Fmt.time(start.addingTimeInterval(TimeInterval(model.settings.trainingDurationMinutes * 60))))", volume: Int(Double(model.targetToday) * 0.2), tint: Brand.blue)
                 splitRow(t, phase: "Pós-treino", detail: "Até 60 min depois", volume: Int(Double(model.targetToday) * 0.1), tint: Brand.cyan)
                 splitRow(t, phase: "Restante do dia", detail: "\(model.plan.slots.count) etapas planejadas", volume: Int(Double(model.targetToday) * 0.6), tint: Brand.blue.opacity(0.6))
-                Text("O app não soma água automaticamente por peso ou intensidade. Se quiser aumentar a meta em dias de treino, ajuste acima — com acompanhamento profissional se necessário.")
+                Text("As frações acima dividem a sua meta única; o treino não soma volume extra automaticamente. Se precisar ajustar a meta, faça isso com acompanhamento profissional.")
                     .font(.system(.caption2, design: .rounded))
                     .foregroundStyle(t.secondaryText)
                     .fixedSize(horizontal: false, vertical: true)

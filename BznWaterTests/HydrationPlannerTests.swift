@@ -125,30 +125,49 @@ final class HydrationPlannerTests: XCTestCase {
         XCTAssertEqual(applied.slots.first?.consumedMl, first.dueMl)
     }
 
-    func testTargetRespectsTrainingDay() {
+    func testSingleTargetIsIndependentOfTrainingDay() {
         var settings = AppSettings()
         settings.trainingEnabled = true
-        settings.trainingTargetEnabled = true
-        settings.dailyTargetMl = 3500
-        settings.trainingDayTargetMl = 4500
         settings.trainingDays = Set(1...7)
+        settings.dailyTargetMl = 4500
         XCTAssertEqual(settings.target(for: Date()), 4500)
 
         settings.trainingDays = []
-        XCTAssertEqual(settings.target(for: Date()), 3500)
+        XCTAssertEqual(settings.target(for: Date()), 4500)
     }
 
-    func testTrainingTargetIsOptIn() {
-        var settings = AppSettings()
-        settings.trainingEnabled = true
-        settings.trainingDays = Set(1...7)
-        settings.dailyTargetMl = 4000
-        settings.trainingDayTargetMl = 4500
-        settings.trainingTargetEnabled = nil
-        XCTAssertEqual(settings.target(for: Date()), 4000)
+    func testLegacyGoalsMigrateToHighestEffectiveTarget() throws {
+        let json = #"{"dailyTargetMl":3500,"trainingTargetEnabled":true,"trainingDayTargetMl":4500,"restDayTargetMl":4000}"#
+        let decoded = try JSONDecoder().decode(AppSettings.self, from: Data(json.utf8))
+        XCTAssertEqual(decoded.dailyTargetMl, 4500)
+        XCTAssertEqual(decoded.target(for: Date()), 4500)
+    }
 
-        settings.trainingTargetEnabled = true
-        XCTAssertEqual(settings.target(for: Date()), 4500)
+    func testGoalNeverDropsBelowFourLitres() throws {
+        let json = #"{"dailyTargetMl":2000}"#
+        let decoded = try JSONDecoder().decode(AppSettings.self, from: Data(json.utf8))
+        XCTAssertGreaterThanOrEqual(decoded.dailyTargetMl, AppSettings.minimumTargetMl)
+        XCTAssertEqual(decoded.target(for: Date()), 4000)
+    }
+
+    func testPetChoiceRoundTrips() throws {
+        var settings = AppSettings()
+        settings.selectedPet = .fox
+        let data = try JSONEncoder().encode(settings)
+        let decoded = try JSONDecoder().decode(AppSettings.self, from: data)
+        XCTAssertEqual(decoded.selectedPet, .fox)
+        XCTAssertEqual(decoded.selectedPet.name, "Raposa")
+    }
+
+    func testNotificationsPauseExpires() {
+        var settings = AppSettings()
+        settings.notificationsPausedUntil = Date().addingTimeInterval(3600)
+        XCTAssertTrue(settings.notificationsPaused)
+
+        settings.notificationsPausedUntil = Date().addingTimeInterval(-60)
+        settings.sanitize()
+        XCTAssertNil(settings.notificationsPausedUntil)
+        XCTAssertFalse(settings.notificationsPaused)
     }
 
     func testCompletingAStepKeepsTheRestWindow() {

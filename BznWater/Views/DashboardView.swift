@@ -14,6 +14,7 @@ struct DashboardView: View {
             VStack(spacing: 18) {
                 header(t)
                 heroCard(t)
+                paceCard(t)
                 wakeCard(t)
                 stepCard(t)
                 quickLog(t)
@@ -33,18 +34,6 @@ struct DashboardView: View {
             EntryListView()
                 .environmentObject(model)
                 .presentationDetents([.medium, .large])
-        }
-        .overlay(alignment: .bottom) {
-            if let toast = model.toast {
-                ToastView(text: toast)
-                    .padding(.bottom, 100)
-                    .transition(.move(edge: .bottom).combined(with: .opacity))
-                    .onAppear {
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 2.6) {
-                            withAnimation(.easeOut(duration: 0.3)) { model.toast = nil }
-                        }
-                    }
-            }
         }
         .onAppear {
             withAnimation(.easeOut(duration: 0.6)) { appeared = true }
@@ -71,9 +60,7 @@ struct DashboardView: View {
                 ZStack {
                     Circle().fill(t.card)
                     Circle().stroke(t.separator, lineWidth: 1)
-                    Image(systemName: "person.crop.circle")
-                        .font(.system(size: 22, weight: .regular))
-                        .foregroundStyle(t.primaryText)
+                    BrandLogoView(size: 36, whiteSurface: scheme == .light)
                 }
                 .frame(width: 46, height: 46)
             }
@@ -171,6 +158,42 @@ struct DashboardView: View {
                 .foregroundStyle(t.secondaryText)
         }
         .frame(maxWidth: .infinity)
+    }
+
+    // MARK: Rhythm of the day
+
+    private func paceCard(_ t: Theme) -> some View {
+        HStack(spacing: 14) {
+            ZStack {
+                Circle().fill(model.paceColor.opacity(0.14)).frame(width: 44, height: 44)
+                Image(systemName: paceIcon)
+                    .font(.system(size: 17, weight: .semibold))
+                    .foregroundStyle(model.paceColor)
+            }
+            VStack(alignment: .leading, spacing: 3) {
+                Text("Ritmo do dia · \(model.paceLabel)")
+                    .font(.system(.subheadline, design: .rounded).weight(.semibold))
+                    .foregroundStyle(t.primaryText)
+                Text(model.paceDetail)
+                    .font(.system(.caption2, design: .rounded))
+                    .foregroundStyle(t.secondaryText)
+            }
+            Spacer()
+            Text("\(model.percent)%")
+                .font(.system(.headline, design: .rounded).weight(.bold))
+                .foregroundStyle(model.paceColor)
+        }
+        .cardStyle(padding: 14)
+        .accessibilityElement(children: .combine)
+    }
+
+    private var paceIcon: String {
+        switch model.dayPace {
+        case .ahead: return "hare.fill"
+        case .onTrack: return "checkmark.circle.fill"
+        case .behind: return "tortoise.fill"
+        case .idle: return "sunrise.fill"
+        }
     }
 
     // MARK: Wake / replan

@@ -140,6 +140,9 @@ struct BznWidgetView: View {
                     }
                     Spacer(minLength: 0)
                     progressBar
+                    if #available(iOSApplicationExtension 17.0, *) {
+                        quickLogButton(compact: true)
+                    }
                     Text("\(entry.consumedMl) de \(entry.targetMl) mL")
                         .font(.system(size: 9, weight: .medium, design: .rounded))
                         .foregroundStyle(Brand.textDim)
@@ -221,11 +224,37 @@ struct BznWidgetView: View {
                                 .foregroundStyle(Brand.textDim)
                         }
                         progressBar
+                        if #available(iOSApplicationExtension 17.0, *) {
+                            quickLogButton(compact: false)
+                        }
                     }
                 }
             }
         }
         .padding(.horizontal, 4)
+    }
+
+    /// Interactive widget action (iOS 17+). The log is queued in the App Group
+    /// without opening the app, so the widget updates immediately.
+    @available(iOSApplicationExtension 17.0, *)
+    @ViewBuilder
+    private func quickLogButton(compact: Bool) -> some View {
+        let volume = max(100, min(1000, entry.stepMl))
+        Button(intent: WidgetQuickLogIntent(amountMl: volume)) {
+            HStack(spacing: 5) {
+                Image(systemName: "plus")
+                    .font(.system(size: 10, weight: .bold))
+                Text("\(volume) mL")
+                    .font(.system(size: 10, weight: .bold, design: .rounded))
+                    .lineLimit(1)
+            }
+            .foregroundStyle(.white)
+            .padding(.horizontal, compact ? 8 : 10)
+            .padding(.vertical, compact ? 4 : 5)
+            .background(Brand.blue.opacity(0.9), in: Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Registrar \(volume) mililitros")
     }
 
     private func progressRing(size: CGFloat, lineWidth: CGFloat, fontSize: CGFloat) -> some View {

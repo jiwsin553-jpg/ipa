@@ -19,28 +19,8 @@ struct LogWaterIntent: AppIntent {
     func perform() async throws -> some IntentResult & ProvidesDialog {
         let volume = max(50, min(2000, amountMl))
         await MainActor.run {
-            let context = PersistenceController.shared.container.viewContext
-            let entry = WaterEntry(context: context)
-            entry.id = UUID()
-            entry.amountMl = Int32(volume)
-            entry.date = Date()
-            entry.source = "siri"
-            try? context.save()
-
-            // Keep the widget honest by pushing the real total for today.
-            let settings = SettingsStore().settings
-            let start = Calendar.current.startOfDay(for: Date())
-            let request = NSFetchRequest<WaterEntry>(entityName: "WaterEntry")
-            request.predicate = NSPredicate(format: "date >= %@", start as NSDate)
-            let total = (try? context.fetch(request))?.reduce(0) { $0 + Int($1.amountMl) } ?? volume
-            WidgetBridge.push(
-                consumedMl: total,
-                targetMl: settings.target(for: Date()),
-                nextStep: nil,
-                stepMl: max(25, settings.preferredStepMl),
-                style: settings.resolvedWidgetStyle.rawValue
-            )
-            WidgetCenter.shared.reloadAllTimelines()
+            _ = WaterLogService.shared.log(amountMl: volume, source: "siri")
+            NotificationCenter.default.post(name: .bznExternalChange, object: nil)
         }
         return .result(dialog: "Registrado \(volume) mL no Bzn Water.")
     }
@@ -54,6 +34,47 @@ struct OpenPlanningIntent: AppIntent {
     func perform() async throws -> some IntentResult {
         await MainActor.run {
             AppRouter.handle(.planning)
+        }
+        return .result()
+    }
+}
+
+/// "Pausar lembretes por 2 horas"
+struct PauseRemindersIntent: AppIntent {
+    static var title: LocalizedStringResource = "Pausar lembretes do Bzn Water"
+    static var description = IntentDescription("Silencia os lembretes de hidratação por algumas horas.")
+    static var openAppWhenRun: Bool = false
+
+    @Parameter(title: "Horas", default: 2)
+    var hours: Int
+
+    static var parameterSummary: some ParameterSummary {
+        Summary("Pausar lembretes por \(\.$hours) horas")
+    }
+
+    func perform() async throws -> some IntentResult & ProvidesDialog {
+        let duration = max(1, min(12, hours))
+        await MainActor.run {
+            let store = SettingsStore()
+            store.update {
+                $0.notificationsPausedUntil = Date().addingTimeInterval(TimeInterval(duration * 3600))
+            }
+            NotificationService.shared.cancelAll()
+            NotificationService.shared.scheduleResumeIfPaused(settings: store.settings)
+            NotificationCenter.default.post(name: .bznExternalChange, object: nil)
+        }
+        return .result(dialog: "Lembretes pausados por \(duration) horas.")
+    }
+}
+
+/// "Abrir meu treino"
+struct OpenWorkoutIntent: AppIntent {
+    static var title: LocalizedStringResource = "Abrir treino no Bzn Water"
+    static var openAppWhenRun: Bool = true
+
+    func perform() async throws -> some IntentResult {
+        await MainActor.run {
+            AppRouter.handle(.workout)
         }
         return .result()
     }
@@ -75,6 +96,18 @@ struct BznShortcuts: AppShortcutsProvider {
             phrases: ["Abrir planejamento no \(.applicationName)"],
             shortTitle: "Planejamento",
             systemImageName: "list.bullet.rectangle"
+        )
+        AppShortcut(
+            intent: PauseRemindersIntent(),
+            phrases: ["Pausar lembretes no \(.applicationName)"],
+            shortTitle: "Pausar lembretes",
+            systemImageName: "bell.slash.fill"
+        )
+        AppShortcut(
+            intent: OpenWorkoutIntent(),
+            phrases: ["Abrir treino no \(.applicationName)"],
+            shortTitle: "Treino",
+            systemImageName: "dumbbell.fill"
         )
     }
 }

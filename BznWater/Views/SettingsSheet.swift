@@ -42,27 +42,25 @@ struct SettingsSheet: View {
                         get: { model.settings.name },
                         set: { v in model.updateSettings { $0.name = v } }
                     ))
-                    TextField("Peso (kg)", text: Binding(
-                        get: {
-                            model.settings.weightKg > 0 ? String(format: "%.1f", model.settings.weightKg) : ""
-                        },
-                        set: { newValue in
-                            let normalized = newValue.replacingOccurrences(of: ",", with: ".")
-                            model.updateSettings { $0.weightKg = max(0, Double(normalized) ?? 0) }
-                        }
-                    ))
-                    .keyboardType(.decimalPad)
                 }
 
                 Section {
-                    stepper("Meta diária", value: model.settings.dailyTargetMl, range: 1000...6000, step: 100, suffix: "mL")
-                    stepper("Capacidade da garrafa", value: model.settings.bottleMl, range: 200...3000, step: 50, suffix: "mL")
-                    stepper("Água por etapa", value: model.settings.preferredStepMl, range: 100...1000, step: 50, suffix: "mL")
-                    stepper("Intervalo entre etapas", value: model.settings.restIntervalMinutes, range: 0...120, step: 5, suffix: "min")
+                    stepper("Meta diária", value: model.settings.dailyTargetMl, range: 4000...8000, step: 100, suffix: "mL") { v in
+                        model.updateSettings { $0.dailyTargetMl = v }
+                    }
+                    stepper("Capacidade da garrafa", value: model.settings.bottleMl, range: 200...3000, step: 50, suffix: "mL") { v in
+                        model.updateSettings { $0.bottleMl = v }
+                    }
+                    stepper("Água por etapa", value: model.settings.preferredStepMl, range: 100...1000, step: 50, suffix: "mL") { v in
+                        model.updateSettings { $0.preferredStepMl = v }
+                    }
+                    stepper("Intervalo entre etapas", value: model.settings.restIntervalMinutes, range: 0...120, step: 5, suffix: "min") { v in
+                        model.updateSettings { $0.restIntervalMinutes = v }
+                    }
                 } header: {
                     Text("Hidratação")
                 } footer: {
-                    Text("O app limita a distribuição a um ritmo seguro e redistribui o restante quando o tempo é curto.")
+                    Text("Uma meta única para todos os dias. O app limita a distribuição a um ritmo seguro e redistribui o restante quando o tempo é curto.")
                 }
 
                 Section("Horários") {
@@ -110,6 +108,17 @@ struct SettingsSheet: View {
                         get: { model.settings.hapticsEnabled },
                         set: { v in model.updateSettings { $0.hapticsEnabled = v } }
                     ))
+                    if model.settings.notificationsPaused {
+                        Button("Reativar lembretes agora") {
+                            model.resumeNotifications()
+                        }
+                    } else {
+                        Menu("Pausar lembretes") {
+                            Button("Por 1 hora") { model.pauseNotifications(hours: 1) }
+                            Button("Por 2 horas") { model.pauseNotifications(hours: 2) }
+                            Button("Até amanhã") { model.pauseNotifications(hours: 12) }
+                        }
+                    }
                 }
 
                 Section("Períodos de silêncio") {
@@ -175,17 +184,10 @@ struct SettingsSheet: View {
         }
     }
 
-    private func stepper(_ title: String, value: Int, range: ClosedRange<Int>, step: Int, suffix: String) -> some View {
+    private func stepper(_ title: String, value: Int, range: ClosedRange<Int>, step: Int, suffix: String, onChange: @escaping (Int) -> Void) -> some View {
         Stepper(value: Binding(
             get: { value },
-            set: { newValue in
-                switch title {
-                case "Meta diária": model.updateSettings { $0.dailyTargetMl = newValue }
-                case "Capacidade da garrafa": model.updateSettings { $0.bottleMl = newValue }
-                case "Água por etapa": model.updateSettings { $0.preferredStepMl = newValue }
-                default: model.updateSettings { $0.restIntervalMinutes = newValue }
-                }
-            }
+            set: { newValue in onChange(newValue) }
         ), in: range, step: step) {
             HStack {
                 Text(title)

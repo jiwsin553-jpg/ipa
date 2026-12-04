@@ -14,8 +14,12 @@
 		3A0000000000000000000005 /* HydrationPlanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A0000000000000000000005 /* HydrationPlanner.swift */; };
 		3A0000000000000000000006 /* Haptics.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A0000000000000000000006 /* Haptics.swift */; };
 		3A0000000000000000000007 /* NotificationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A0000000000000000000007 /* NotificationService.swift */; };
-		3A0000000000000000000008 /* HealthKitService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A0000000000000000000008 /* HealthKitService.swift */; };
 		3A0000000000000000000009 /* LiveActivityService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A0000000000000000000009 /* LiveActivityService.swift */; };
+		3A0000000000000000000020 /* WaterLogService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A0000000000000000000020 /* WaterLogService.swift */; };
+		3A0000000000000000000021 /* PetAvatarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A0000000000000000000021 /* PetAvatarView.swift */; };
+		3A0000000000000000000022 /* WidgetQuickLogIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A0000000000000000000022 /* WidgetQuickLogIntent.swift */; };
+		3A0000000000000000000023 /* WidgetQuickLogIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A0000000000000000000022 /* WidgetQuickLogIntent.swift */; };
+		3A0000000000000000000024 /* Pets in Resources */ = {isa = PBXBuildFile; fileRef = 2A0000000000000000000023 /* Pets */; };
 		3A000000000000000000000A /* PersistenceController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A000000000000000000000A /* PersistenceController.swift */; };
 		3A000000000000000000000B /* AppModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A000000000000000000000B /* AppModel.swift */; };
 		3A000000000000000000000C /* Components.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A000000000000000000000C /* Components.swift */; };
@@ -85,8 +89,11 @@
 		2A0000000000000000000005 /* HydrationPlanner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HydrationPlanner.swift; sourceTree = "<group>"; };
 		2A0000000000000000000006 /* Haptics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Haptics.swift; sourceTree = "<group>"; };
 		2A0000000000000000000007 /* NotificationService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationService.swift; sourceTree = "<group>"; };
-		2A0000000000000000000008 /* HealthKitService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HealthKitService.swift; sourceTree = "<group>"; };
 		2A0000000000000000000009 /* LiveActivityService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveActivityService.swift; sourceTree = "<group>"; };
+		2A0000000000000000000020 /* WaterLogService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WaterLogService.swift; sourceTree = "<group>"; };
+		2A0000000000000000000021 /* PetAvatarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PetAvatarView.swift; sourceTree = "<group>"; };
+		2A0000000000000000000022 /* WidgetQuickLogIntent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetQuickLogIntent.swift; sourceTree = "<group>"; };
+		2A0000000000000000000023 /* Pets */ = {isa = PBXFileReference; lastKnownFileType = folder; path = Pets; sourceTree = "<group>"; };
 		2A000000000000000000000A /* PersistenceController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PersistenceController.swift; sourceTree = "<group>"; };
 		2A000000000000000000000B /* AppModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModel.swift; sourceTree = "<group>"; };
 		2A000000000000000000000C /* Components.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Components.swift; sourceTree = "<group>"; };
@@ -217,8 +224,8 @@
 				2A0000000000000000000005 /* HydrationPlanner.swift */,
 				2A0000000000000000000006 /* Haptics.swift */,
 				2A0000000000000000000007 /* NotificationService.swift */,
-				2A0000000000000000000008 /* HealthKitService.swift */,
 				2A0000000000000000000009 /* LiveActivityService.swift */,
+				2A0000000000000000000020 /* WaterLogService.swift */,
 			);
 			path = Services;
 			sourceTree = "<group>";
@@ -251,6 +258,7 @@
 				2A0000000000000000000012 /* ProfileView.swift */,
 				2A0000000000000000000013 /* SettingsSheet.swift */,
 				2A0000000000000000000014 /* OnboardingView.swift */,
+				2A0000000000000000000021 /* PetAvatarView.swift */,
 			);
 			path = Views;
 			sourceTree = "<group>";
@@ -260,6 +268,7 @@
 			children = (
 				2A0000000000000000000019 /* WidgetBridge.swift */,
 				2A000000000000000000001A /* BznStepAttributes.swift */,
+				2A0000000000000000000022 /* WidgetQuickLogIntent.swift */,
 			);
 			path = Shared;
 			sourceTree = "<group>";
@@ -276,6 +285,7 @@
 			isa = PBXGroup;
 			children = (
 				2A000000000000000000001B /* Assets.xcassets */,
+				2A0000000000000000000023 /* Pets */,
 				2A000000000000000000001F /* BznDrop.wav */,
 			);
 			path = Resources;
@@ -417,6 +427,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				3A000000000000000000001B /* Assets.xcassets in Resources */,
+				3A0000000000000000000024 /* Pets in Resources */,
 				3A000000000000000000001D /* PrivacyInfo.xcprivacy in Resources */,
 				3A000000000000000000001E /* BznDrop.wav in Resources */,
 			);
@@ -454,8 +465,8 @@
 				3A0000000000000000000005 /* HydrationPlanner.swift in Sources */,
 				3A0000000000000000000006 /* Haptics.swift in Sources */,
 				3A0000000000000000000007 /* NotificationService.swift in Sources */,
-				3A0000000000000000000008 /* HealthKitService.swift in Sources */,
 				3A0000000000000000000009 /* LiveActivityService.swift in Sources */,
+				3A0000000000000000000020 /* WaterLogService.swift in Sources */,
 				3A000000000000000000000A /* PersistenceController.swift in Sources */,
 				3A000000000000000000000B /* AppModel.swift in Sources */,
 				3A000000000000000000000C /* Components.swift in Sources */,
@@ -470,6 +481,8 @@
 				3A0000000000000000000018 /* BznIntents.swift in Sources */,
 				3A0000000000000000000019 /* WidgetBridge.swift in Sources */,
 				3A000000000000000000001A /* BznStepAttributes.swift in Sources */,
+				3A0000000000000000000021 /* PetAvatarView.swift in Sources */,
+				3A0000000000000000000022 /* WidgetQuickLogIntent.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -482,6 +495,7 @@
 				3A0000000000000000000032 /* WidgetTheme.swift in Sources */,
 				3A0000000000000000000033 /* BznStepAttributes.swift in Sources */,
 				3A0000000000000000000034 /* WidgetBridge.swift in Sources */,
+				3A0000000000000000000023 /* WidgetQuickLogIntent.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -623,7 +637,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = BznWater/Support/BznWater.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 4;
+				CURRENT_PROJECT_VERSION = 5;
 				DEVELOPMENT_ASSET_PATHS = "";
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = NO;
@@ -635,7 +649,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.3;
+				MARKETING_VERSION = 1.4;
 				PRODUCT_BUNDLE_IDENTIFIER = com.bzn.water;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -653,7 +667,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = BznWater/Support/BznWater.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 4;
+				CURRENT_PROJECT_VERSION = 5;
 				DEVELOPMENT_ASSET_PATHS = "";
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = NO;
@@ -665,7 +679,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.3;
+				MARKETING_VERSION = 1.4;
 				PRODUCT_BUNDLE_IDENTIFIER = com.bzn.water;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -682,7 +696,7 @@
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				CODE_SIGN_ENTITLEMENTS = BznWaterWidget/BznWaterWidget.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 4;
+				CURRENT_PROJECT_VERSION = 5;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = BznWaterWidget/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "Bzn Water";
@@ -692,7 +706,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.3;
+				MARKETING_VERSION = 1.4;
 				PRODUCT_BUNDLE_IDENTIFIER = com.bzn.water.widget;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
@@ -709,7 +723,7 @@
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				CODE_SIGN_ENTITLEMENTS = BznWaterWidget/BznWaterWidget.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 4;
+				CURRENT_PROJECT_VERSION = 5;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = BznWaterWidget/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "Bzn Water";
@@ -719,7 +733,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.3;
+				MARKETING_VERSION = 1.4;
 				PRODUCT_BUNDLE_IDENTIFIER = com.bzn.water.widget;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
@@ -735,7 +749,7 @@
 			buildSettings = {
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 4;
+				CURRENT_PROJECT_VERSION = 5;
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -743,7 +757,7 @@
 					"@executable_path/Frameworks",
 					"@loader_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.3;
+				MARKETING_VERSION = 1.4;
 				PRODUCT_BUNDLE_IDENTIFIER = com.bzn.water.tests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_VERSION = 5.0;
@@ -757,7 +771,7 @@
 			buildSettings = {
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 4;
+				CURRENT_PROJECT_VERSION = 5;
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -765,7 +779,7 @@
 					"@executable_path/Frameworks",
 					"@loader_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.3;
+				MARKETING_VERSION = 1.4;
 				PRODUCT_BUNDLE_IDENTIFIER = com.bzn.water.tests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_VERSION = 5.0;

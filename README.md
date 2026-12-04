@@ -5,7 +5,7 @@
 Aplicativo iOS nativo de hidratação inteligente, feito para quem treina musculação e bebe volumes altos de água ao longo do dia. Planejamento recalculado em tempo real, notificações locais, widget, Live Activity e histórico completo — tudo offline, sem login.
 
 - **Plataforma:** iOS 16.0+
-- **Stack:** Swift 5 (Xcode 15+), SwiftUI, MVVM, Core Data, Swift Charts, WidgetKit, ActivityKit, HealthKit, UserNotifications, App Intents
+- **Stack:** Swift 5 (Xcode 15+), SwiftUI, MVVM, Core Data, Swift Charts, WidgetKit, ActivityKit, UserNotifications, App Intents
 - **Idioma:** Português do Brasil
 - **Unidades:** mL e litros
 
@@ -19,17 +19,15 @@ Aplicativo iOS nativo de hidratação inteligente, feito para quem treina muscul
 4. Em **Signing & Capabilities**:
    - escolha seu **Team**;
    - confirme o bundle id (`com.bzn.water`) ou troque por um seu;
-   - confirme o App Group `group.com.bzn.water` (necessário para o widget);
-   - confirme a capability **HealthKit**.
+   - confirme o App Group `group.com.bzn.water` (necessário para o widget).
 5. Faça o mesmo no target **BznWaterWidget** (mesmo Team, bundle id `com.bzn.water.widget`, mesmo App Group).
 6. Escolha um simulador ou iPhone e rode com `⌘R`.
 
 ### Requisitos de assinatura para iPhone físico
 - Conta Apple Developer (gratuita serve para testes locais; 7 dias por build).
 - Um **App Group** registrado no portal com o identificador `group.com.bzn.water` (ou edite os dois `.entitlements` com o seu).
-- HealthKit exige que o App ID tenha a capability habilitada.
 
-> O projeto compila no simulador sem Team. HealthKit e Live Activity podem ficar limitados no simulador; o restante funciona.
+> O projeto compila no simulador sem Team. Live Activity pode ficar limitada no simulador; o restante funciona.
 
 ---
 
@@ -40,13 +38,13 @@ BznWater/
   App/           entry point, RootView, router
   Core/          tema, formatadores, paleta
   Models/        AppSettings, HydrationPlan, slot/status types
-  Services/      HydrationPlanner, NotificationService, HealthKit, Live Activity, hápticos
+  Services/      HydrationPlanner, NotificationService, WaterLogService, Live Activity, hápticos
   Persistence/   Core Data programático (WaterEntry, DayRecord)
   ViewModels/    AppModel (fonte única de verdade)
-  Views/         Dashboard, Planejamento, Treino, Histórico, Perfil, Onboarding, Settings
+  Views/         Dashboard, Planejamento, Treino, Histórico, Perfil, Onboarding, Settings, Pets
   Shared/        ponte do widget + atributos da Live Activity
   AppIntents/    atalhos da Siri
-  Resources/     Asset Catalog + ícone 1024
+  Resources/     Asset Catalog, logos, ícone 1024 e GIFs dos pets
   Support/       Info.plist e entitlements
 BznWaterWidget/  widget (home + lock screen) e Live Activity / Dynamic Island
 BznWaterTests/   testes do algoritmo de distribuição
@@ -85,24 +83,39 @@ Meta 4.000 mL, acordou 11h, limite 23h, passo 500 mL, descanso 30 min → 8 etap
 
 ## 4. Funcionalidades implementadas (sem botões fictícios)
 
-- **Onboarding** em 5 etapas (nome, peso opcional, meta, garrafa, horários, treino, tema, notificações).
-- **Dashboard** com anel d'água animado, progresso, restante, status, projeção, cronômetros e atalhos (+100/+250/+500, garrafa, valor personalizado).
+- **Onboarding** em 5 etapas (nome, meta, garrafa, horários, treino, tema, notificações), com a marca oficial.
+- **Dashboard** com anel d'água animado, progresso, restante, status, ritmo do dia, cronômetros e atalhos (+100/+250/+500, garrafa, valor personalizado).
 - **Edição e exclusão** de registros, com desfazer.
 - **Modo hidratação ativa** e **modo descanso** com contagem regressiva e próxima etapa.
 - **Timeline diária** com status (concluída, em andamento, intervalo, pendente, não concluída) e fases de treino.
-- **Modo musculação**: dias, frequência, horário, duração, intensidade, metas de treino/descanso, distribuição pré/durante/pós sem somar água automaticamente.
+- **Modo musculação**: dias, frequência, horário e duração; a meta diária continua única e fixa, e o treino apenas reorganiza a distribuição pré/durante/pós.
+- **Ritmo do dia**: compara o consumido com o esperado para o horário, sem cobranças.
+- **Resumo pós-treino** com o volume consumido dentro da janela do treino.
 - **Recálculo automático** em todos os eventos e ao voltar do background.
-- **Notificações locais** (início de etapa, aviso de antecedência, fim de etapa, fim de intervalo, marcos 25/50/75/100%) com reagendamento completo a cada mudança, som próprio `BznDrop.wav` e janela de silêncio configurável.
-- **Histórico** com gráficos Swift Charts, calendário de intensidade, média, total, taxa de conclusão, sequência, treino × descanso e horas de maior consumo.
-- **Apple Saúde** opcional, com autorização explícita.
-- **Widget** pequeno/médio + tela bloqueada, com estilo escolhível (progresso ou próximo gole) e virada de dia automática.
+- **Notificações locais** (início de etapa, aviso de antecedência, fim de etapa, fim de intervalo, marcos 25/50/75/100%) com reagendamento completo a cada mudança, som próprio `BznDrop.wav`, janela de silêncio, pausa por 1/2/12 h e ações rápidas ("Registrar 250 mL", "Silenciar 2 h").
+- **Histórico** com gráficos Swift Charts, calendário de intensidade, média, total, taxa de conclusão, sequência, treino × descanso, horas de maior consumo e **semana em revista**.
+- **Widget** pequeno/médio + tela bloqueada, com estilo escolhível (progresso ou próximo gole), virada de dia automática e botão interativo de registro no iOS 17+.
 - **Live Activity** e **Dynamic Island** em iOS 16.1+.
-- **Atalhos da Siri** ("Registrar água no Bzn Water").
+- **Atalhos da Siri**: registrar água, abrir planejamento, abrir treino e pausar lembretes.
+- **8 pets animados** no Perfil (panda, coelhinho, gatinho, cachorrinho, urso polar, pinguim, raposa azul e raposa), com variantes clara/escura, cache, pausa em background e respeito a Reduce Motion.
 - **Configurações** completas, exportação CSV e exclusão de dados.
 - **Backup completo** em JSON (histórico + ajustes) com **restauração** por seletor de arquivos.
 - **Sequência de dias** que bateram a meta, exibida no Perfil.
-- **Versão e build** visíveis no Perfil (ex.: `v1.3 (4)`).
+- **Versão e build** visíveis no Perfil (ex.: `v1.4 (5)`).
 - **Acessibilidade**: Dynamic Type, VoiceOver nos controles principais, contraste adequado.
+
+### Novidades da versão 1.4
+
+- **Apple Saúde removido por completo** (leitura, escrita, permissões, entitlement e textos).
+- **Meta única**: acabaram peso, intensidade e metas separadas de treino/descanso. A meta é sempre ≥ 4.000 mL e nunca é reduzida por migração.
+- **Identidade visual oficial**: novo ícone azul-marinho, logos transparente/branco, tela de lançamento com `LaunchLogo` e fundo adaptável.
+- **8 pets animados** no Perfil, com escolha persistida e animações leves em loop.
+- **Ritmo do dia** e **resumo pós-treino**.
+- **Semana em revista** no Histórico, com média, metas, tendência e melhor dia.
+- **Widget interativo** (iOS 17+) e fila de registros no App Group.
+- **Ações de notificação** e **pausa programada** dos lembretes.
+- **Atalhos Siri** adicionais: abrir treino e pausar lembretes.
+- **Virada de dia mais segura**, com snapshots de dias fechados e uma única fonte de registros (`WaterLogService`).
 
 ### Novidades da versão 1.3
 
@@ -145,7 +158,9 @@ O target `BznWaterTests` cobre:
 - registro parcial mantendo a janela da etapa;
 - excesso de consumo reduzindo as etapas futuras sem perder a meta;
 - janela perdida empurrando o volume para as próximas;
-- meta de treino opcional (desligada por padrão);
+- meta única independente do dia de treino;
+- migração de metas antigas sem reduzir o alvo e mínimo de 4 L;
+- escolha de pet persistida e pausa de notificações;
 - limite já passado;
 - tempo insuficiente (plano limitado com segurança);
 - meta concluída;
@@ -278,6 +293,8 @@ SHA-256:
 796d3c8cc0bc2273920457b6ec92cf39f96fac6c409fdf13b6c168fa378b5fe5
 ```
 
+> A versão **1.4 (5)** substitui esse artefato; o hash e o run do CI são atualizados após o build da nova versão.
+
 O arquivo está em `BznWater-unsigned.ipa` na raiz do projeto. Para instalar, assine com o **Sideloadly**:
 
 1. Instale o Sideloadly no PC e conecte o iPhone por USB.
@@ -306,15 +323,21 @@ Para instalar no iPhone: assinatura de desenvolvedor/Ad Hoc com o UDID do aparel
 
 ---
 
-## 7. Ícone
+## 7. Ícone e marca
 
-`AppIcon-1024.png` (1024×1024) é gerado por `tools/make_icon.ps1`: fundo azul-marinho profundo, gota com gradiente elétrico e a letra **B** em negativo. O Asset Catalog já aponta para ele no formato *Single Size*, aceito pelo Xcode 14+.
+Os masters oficiais ficam em `Design/Brand/`:
+
+- `bzn_water_azul_marinho.png` → `AppIcon` oficial 1024×1024 opaco;
+- `bzn_water_transparente.png` → `BrandLogo` e `LaunchLogo` (UI adaptável e launch screen);
+- `bzn_water_branco.png` → `BrandLogoLight`, usado apenas sobre superfícies brancas no modo claro.
+
+A tela de lançamento usa `LaunchBackground` (claro `#F1F5FA`, escuro `#071525`) e `LaunchLogo`. O Asset Catalog aponta para um único AppIcon 1024, no formato *Single Size*; o iOS deriva os tamanhos e variantes.
 
 O som de notificação `BznDrop.wav` é gerado por `tools/make_sound.ps1` (plop de água + sino curto, 0,75 s, PCM 16-bit).
 
-Para regerar:
+Para regerar as imagens e o som:
 ```powershell
-powershell -ExecutionPolicy Bypass -File tools/make_icon.ps1
+powershell -ExecutionPolicy Bypass -File tools/make_brand_assets.ps1
 powershell -ExecutionPolicy Bypass -File tools/make_sound.ps1
 ```
 
@@ -322,7 +345,7 @@ powershell -ExecutionPolicy Bypass -File tools/make_sound.ps1
 
 ## 8. Segurança e escopo
 
-O app não incentiva consumo excessivo, não pune metas não concluídas e não compensa atrasos de uma vez. O limite de 900 mL/h é conservador e o planejamento avisa quando o tempo é insuficiente. As metas são definidas pelo usuário, não calculadas por peso. O Bzn Water organiza a rotina; não substitui orientação médica.
+O app não incentiva consumo excessivo, não pune metas não concluídas e não compensa atrasos de uma vez. O limite de 900 mL/h é conservador e o planejamento avisa quando o tempo é insuficiente. A meta é única, definida pelo usuário e nunca calculada por peso. O Bzn Water organiza a rotina; não substitui orientação médica.
 
 ---
 
@@ -334,7 +357,7 @@ O app não incentiva consumo excessivo, não pune metas não concluídas e não 
 | Widgets (home + lock screen) | 16.0 | — |
 | Live Activity / Dynamic Island | 16.1 | desativado abaixo de 16.1 |
 | App Intents / Siri | 16.0 | — |
-| HealthKit | 16.0 | opcional |
+| Botão interativo no widget | 17.0 | widget somente leitura em 16.x |
 | `containerBackground` do widget | 17.0 | `background` em 16.x |
 
 Nenhuma API de iOS 17 é usada sem checagem de disponibilidade.

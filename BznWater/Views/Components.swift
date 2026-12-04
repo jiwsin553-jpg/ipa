@@ -120,6 +120,26 @@ struct ProgressRing<Label: View>: View {
     }
 }
 
+// MARK: - Brand
+
+/// Official mark. The white-surface variant is only used where the container
+/// is genuinely white; everywhere else the transparent master adapts.
+@MainActor
+struct BrandLogoView: View {
+    @Environment(\.colorScheme) private var scheme
+    var size: CGFloat
+    var whiteSurface: Bool = false
+
+    var body: some View {
+        Image(whiteSurface && scheme == .light ? "BrandLogoLight" : "BrandLogo")
+            .resizable()
+            .scaledToFit()
+            .frame(width: size, height: size)
+            .clipShape(Circle())
+            .accessibilityHidden(true)
+    }
+}
+
 // MARK: - Small pieces
 
 @MainActor
