@@ -24,7 +24,10 @@ final class NutritionTests: XCTestCase {
         let goal = NutritionEngine.goal(for: profile)
         XCTAssertEqual(goal.target.kcal, 2345)
         XCTAssertEqual(goal.target.protein, 160)
-        let macros = try XCTUnwrap(goal.target.protein) * 4 + XCTUnwrap(goal.target.carbs) * 4 + XCTUnwrap(goal.target.fat) * 9
+        let proteinEnergy = try XCTUnwrap(goal.target.protein) * 4
+        let carbEnergy = try XCTUnwrap(goal.target.carbs) * 4
+        let fatEnergy = try XCTUnwrap(goal.target.fat) * 9
+        let macros = proteinEnergy + carbEnergy + fatEnergy
         XCTAssertLessThan(goal.target.kcal - macros, 4)
         XCTAssertEqual(goal.perMeal.reduce(.zero) { $0 + $1.kcal }, goal.target.kcal, accuracy: 0.001)
         profile.manual = Nutrients(kcal: 2200, protein: 130)

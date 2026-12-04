@@ -57,4 +57,4 @@ As referências de produto orientaram fluxos de foto, diário, busca e acompanha
 - O planejador usa regras locais e uma biblioteca inicial de dez receitas. Ele informa desvios das metas e favorece receitas econômicas quando há orçamento informado. O total em reais depende dos preços locais. Restrições digitadas são confrontadas com os ingredientes conhecidos.
 - O Bzn Coach responde por regras a partir do diário e do catálogo. Para futuras integrações com Bzn Water e HealthKit, o domínio define o contrato de leitura autorizada **WellnessImportSource**. Os conectores ainda precisam ser implementados.
 - O armazenamento usa um estado de domínio versionado em Core Data. Mudanças futuras de formato exigirão a migração correspondente.
-- Nesta máquina Windows, a compilação com SDK iOS e a execução de XCTest dependem do runner macOS. Nenhum IPA foi gerado nesta sessão.
+- A compilação com SDK iOS, os testes XCTest e a geração do IPA são executados pelo runner macOS do GitHub Actions.

@@ -48,6 +48,10 @@ enum ProgressMetrics {
         let prior = points.filter { $0.date <= comparison }
         let recent = points.filter { $0.date > comparison }
         guard prior.count >= 3, recent.count >= 3 else { return nil }
-        return recent.map(\.weight).reduce(0, +) / Double(recent.count) - prior.map(\.weight).reduce(0, +) / Double(prior.count)
+        let recentTotal = recent.reduce(0.0) { $0 + $1.weight }
+        let priorTotal = prior.reduce(0.0) { $0 + $1.weight }
+        let recentAverage = recentTotal / Double(recent.count)
+        let priorAverage = priorTotal / Double(prior.count)
+        return recentAverage - priorAverage
     }
 }
