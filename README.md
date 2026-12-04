@@ -149,7 +149,7 @@ Meta 4.000 mL, acordou 11h, limite 23h, passo 500 mL, descanso 30 min → 8 etap
 
 ## 5. Testes
 
-O target `BznWaterTests` cobre:
+O target `BznWaterTests` cobre 23 testes:
 
 - acordar cedo e acordar tarde;
 - meta parcialmente concluída;
@@ -281,21 +281,20 @@ O artefato **`BznWater-signed-ipa`** contém o `.ipa` e o `SHA256.txt`.
 
 O workflow **iOS Build** rodou com sucesso no macOS da nuvem:
 
-- Run: <https://github.com/jiwsin553-jpg/ipa/actions/runs/47176369137>
-- Testes do `HydrationPlanner`: **aprovados** (20 testes)
-- Versão no bundle: **1.3 (4)**, iOS 16.0+, app e widget
+- Run: <https://github.com/jiwsin553-jpg/ipa/actions/runs/47359079819>
+- Testes do `HydrationPlanner`: **aprovados** (23 testes)
+- Versão no bundle: **1.4 (5)**, iOS 16.0+, app e widget
 - App compilado para `iphoneos` (arm64), widget embutido em `PlugIns/BznWaterWidget.appex`
-- `BznWater-unsigned.ipa` gerado (≈ 1,5 MB)
+- 16 GIFs dos pets empacotados em `Pets/` e Asset Catalog com as novas logos
+- `BznWater-unsigned.ipa` gerado (6.646.367 bytes, ≈ 6,6 MB)
 
 SHA-256:
 
 ```
-796d3c8cc0bc2273920457b6ec92cf39f96fac6c409fdf13b6c168fa378b5fe5
+b2b48bbade550bf045185d9c9857ae1acaf0182347cf8859625f93a4c556470e
 ```
 
-> A versão **1.4 (5)** substitui esse artefato; o hash e o run do CI são atualizados após o build da nova versão.
-
-O arquivo está em `BznWater-unsigned.ipa` na raiz do projeto. Para instalar, assine com o **Sideloadly**:
+O arquivo fica em `dist/BznWater-unsigned.ipa` após o download do artefato **`BznWater-unsigned-ipa`**. Para instalar, assine com o **Sideloadly**:
 
 1. Instale o Sideloadly no PC e conecte o iPhone por USB.
 2. Arraste `BznWater-unsigned.ipa` para o Sideloadly.
