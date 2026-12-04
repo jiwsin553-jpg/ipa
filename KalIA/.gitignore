@@ -1,0 +1,11 @@
+/build/
+/dist/
+/.build/
+/.swiftpm/
+*.xcuserstate
+xcuserdata/
+*.xcresult
+*.p12
+*.mobileprovision
+*.sqlite*
+.DS_Store

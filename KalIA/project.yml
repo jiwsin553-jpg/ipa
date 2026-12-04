@@ -1,0 +1,52 @@
+name: KalIA
+options:
+  deploymentTarget:
+    iOS: "16.0"
+  developmentLanguage: pt-BR
+  createIntermediateGroups: true
+configs:
+  Debug: debug
+  Release: release
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    TARGETED_DEVICE_FAMILY: "1"
+targets:
+  KalIA:
+    type: application
+    platform: iOS
+    sources:
+      - path: KalIA/App
+        excludes: [Info.plist]
+      - KalIA/Core
+      - KalIA/DesignSystem
+      - KalIA/Features
+      - path: KalIA/Resources
+        buildPhase: resources
+    settings:
+      base:
+        INFOPLIST_FILE: KalIA/App/Info.plist
+        PRODUCT_BUNDLE_IDENTIFIER: com.kal.ia
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+  KalIATests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - Tests
+    dependencies:
+      - target: KalIA
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.kal.ia.tests
+        GENERATE_INFOPLIST_FILE: YES
+schemes:
+  KalIA:
+    build:
+      targets:
+        KalIA: all
+        KalIATests: [test]
+    test:
+      targets:
+        - KalIATests

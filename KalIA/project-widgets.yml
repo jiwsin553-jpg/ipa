@@ -1,0 +1,26 @@
+include:
+  - project.yml
+targets:
+  KalIA:
+    sources:
+      - KalIA/Widgets/WidgetSnapshot.swift
+    dependencies:
+      - target: KalIAWidgets
+        embed: true
+    settings:
+      base:
+        CODE_SIGN_ENTITLEMENTS: KalIA/Widgets/AppGroup.entitlements
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) KALIA_WIDGETS"
+  KalIAWidgets:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: KalIA/Widgets
+        excludes: [Info.plist, AppGroup.entitlements]
+    settings:
+      base:
+        INFOPLIST_FILE: KalIA/Widgets/Info.plist
+        CODE_SIGN_ENTITLEMENTS: KalIA/Widgets/AppGroup.entitlements
+        PRODUCT_BUNDLE_IDENTIFIER: com.kal.ia.widgets
+        APPLICATION_EXTENSION_API_ONLY: YES
+        SKIP_INSTALL: YES

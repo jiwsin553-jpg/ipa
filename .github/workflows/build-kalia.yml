@@ -1,0 +1,68 @@
+name: Kal IA · Build iOS
+on:
+  workflow_dispatch:
+    inputs:
+      widgets:
+        description: Incluir extensão opcional WidgetKit
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: KalIA
+    env:
+      INCLUDE_WIDGETS: ${{ inputs.widgets }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Verificar Xcode e SDK
+        run: |
+          xcode-select -p
+          xcodebuild -version
+          xcodebuild -version -sdk iphoneos
+      - name: Gerar projeto Xcode
+        run: |
+          command -v xcodegen >/dev/null || brew install xcodegen
+          spec=project.yml
+          if [[ "$INCLUDE_WIDGETS" == true ]]; then
+            spec=project-widgets.yml
+          fi
+          xcodegen generate --spec "$spec"
+          xcodebuild -resolvePackageDependencies -project KalIA.xcodeproj -scheme KalIA
+      - name: Testar no simulador
+        run: |
+          xcrun simctl list devices available -j > "$RUNNER_TEMP/kalia-simulators.json"
+          device=$(python3 Scripts/simulator-id.py "$RUNNER_TEMP/kalia-simulators.json")
+          xcodebuild test -project KalIA.xcodeproj -scheme KalIA \
+            -destination "platform=iOS Simulator,id=$device" \
+            -derivedDataPath build -resultBundlePath build/KalIATests.xcresult \
+            -parallel-testing-enabled NO CODE_SIGNING_ALLOWED=NO
+      - name: Compilar para iPhone arm64
+        run: |
+          xcodebuild build -project KalIA.xcodeproj -scheme KalIA \
+            -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
+            -derivedDataPath build ARCHS=arm64 IPHONEOS_DEPLOYMENT_TARGET=16.0 \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=''
+      - name: Empacotar e validar IPA
+        run: bash Scripts/package-ipa.sh
+      - name: Publicar IPA não assinado
+        uses: actions/upload-artifact@v7
+        with:
+          name: KalIA
+          path: KalIA/dist/KalIA.ipa
+          if-no-files-found: error
+          retention-days: 14
+      - name: Publicar resultados de testes
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: KalIATests
+          path: KalIA/build/KalIATests.xcresult
+          if-no-files-found: ignore
+          retention-days: 7
