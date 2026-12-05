@@ -22,6 +22,19 @@ struct ShoppingView: View {
                     }.buttonStyle(.borderless).accessibilityLabel(item.checked ? "Desmarcar \(item.name)" : "Marcar \(item.name) como comprado")
                     VStack(alignment: .leading, spacing: 4) {
                         Text(item.name).strikethrough(item.checked)
+                        if item.basis == .grams && item.name.searchKey.contains("cozid") {
+                            let ratio = model.data.settings.cookingYields?[item.id] ?? 1
+                            Stepper("Rendimento cozido/cru: \(ratio.display)×", value: Binding(get: { ratio }, set: { value in
+                                model.update { data in
+                                    var yields = data.settings.cookingYields ?? [:]
+                                    yields[item.id] = value
+                                    data.settings.cookingYields = yields
+                                }
+                            }), in: 0.2...5, step: 0.1).font(.caption)
+                            if model.data.settings.cookingYields?[item.id] != nil, ratio > 0 {
+                                Text("Comprar \((item.amount / ratio).display) g crus").font(.footnote.bold())
+                            }
+                        }
                         Text("\(item.amount.display) \(item.basis.rawValue)").font(.footnote).foregroundStyle(.secondary)
                     }
                     Spacer()

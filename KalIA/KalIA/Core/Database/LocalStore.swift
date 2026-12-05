@@ -87,6 +87,9 @@ struct FoodCatalog {
         guard !terms.isEmpty else { return Array(foods.prefix(limit)) }
         return foods.compactMap { food -> (FoodItem, Int)? in
             let name = food.name.searchKey
+            let commonNames = ["taco-3": "arroz branco cozido", "taco-561": "feijao carioca cozido",
+                               "taco-410": "file de frango grelhado", "taco-53": "pao frances pao de sal cacetinho"]
+            if let common = commonNames[food.id], terms.allSatisfy({ common.terms.contains($0) }) { return (food, -2) }
             if name.contains(query.searchKey) || food.barcode == query { return (food, -1) }
             let words = (food.name + " " + (food.brand ?? "")).terms
             var score = 0

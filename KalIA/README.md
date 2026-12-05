@@ -55,7 +55,7 @@ Brief da fotografia no ImageGen integrado: prato feito caseiro com arroz branco,
 
 ## Limites desta entrega
 
-- A foto de refeição fica disponível como referência durante a seleção de alimentos e quantidades. O OCR Vision lê rótulos e exige a escolha da coluna, da base e a revisão dos valores. A fotografia da refeição usa identificação manual assistida, sem modelo de classificação ou estimativa de peso.
+- A foto da refeição é analisada no dispositivo pelo Vision. O aplicativo compara rótulos reconhecidos em cinco regiões com o catálogo TACO e sugere porções de referência editáveis. O OCR Vision lê rótulos e exige a escolha da coluna, da base e a revisão dos valores. A área visível não determina peso ou ingredientes ocultos. O total considera apenas os itens reconhecidos e aceitos.
 - O planejador usa regras locais e uma biblioteca inicial de dez receitas. Ele informa desvios das metas, considera os preços locais cadastrados e compara o custo estimado com o orçamento do período. Restrições digitadas são confrontadas com os ingredientes conhecidos.
 - O Bzn Coach responde por regras a partir do diário e do catálogo. Para futuras integrações com Bzn Water e HealthKit, o domínio define o contrato de leitura autorizada **WellnessImportSource**. Os conectores ainda precisam ser implementados.
 - O armazenamento usa um estado de domínio versionado em Core Data. Mudanças futuras de formato exigirão a migração correspondente.

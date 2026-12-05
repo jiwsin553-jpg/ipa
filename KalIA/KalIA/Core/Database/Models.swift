@@ -159,6 +159,7 @@ struct Preferences: Codable {
     var reminders = Reminder.names.map { Reminder(title: $0) }
     var mealNames = Meal.defaults
     var foodPrices: [String: Double]? = nil
+    var cookingYields: [String: Double]? = nil
 }
 
 struct AppData: Codable {

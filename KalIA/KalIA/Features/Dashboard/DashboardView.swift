@@ -7,6 +7,7 @@ struct DashboardView: View {
     let profile: UserProfile
     @Binding var tab: AppTab
     @State private var adding = false
+    @State private var quickMeal: Meal?
     @State private var calendarOpen = false
 
     var body: some View {
@@ -17,6 +18,16 @@ struct DashboardView: View {
             VStack(alignment: .leading, spacing: 18) {
                 header
                 dateStrip
+                if !model.data.favorites.isEmpty || !model.data.meals.isEmpty {
+                    Menu {
+                        ForEach(model.data.favorites.prefix(8)) { meal in
+                            Button("Favorita · \(meal.name)") { quickMeal = meal.copied(to: model.day) }
+                        }
+                        ForEach(model.data.meals.sorted { $0.date > $1.date }.prefix(6)) { meal in
+                            Button("\(meal.name) · \(meal.total.kcal.display) kcal") { quickMeal = meal.copied(to: model.day) }
+                        }
+                    } label: { Label("Repetir refeição", systemImage: "arrow.counterclockwise") }
+                }
                 calories(total: total, goal: goal)
                 macroCard(total: total, target: goal.target)
                 Label(suggestion(total: total, target: goal.target), systemImage: "sparkle")
@@ -70,6 +81,7 @@ struct DashboardView: View {
         .sheet(isPresented: $adding) {
             NavigationStack { MealEditor(meal: Meal(name: "Almoço", date: mealDate(model.day))) }
         }
+        .sheet(item: $quickMeal) { meal in NavigationStack { MealEditor(meal: meal) } }
         .sheet(isPresented: $calendarOpen) {
             NavigationStack {
                 DatePicker("Data do diário", selection: $model.day, displayedComponents: .date)

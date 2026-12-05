@@ -121,9 +121,11 @@ struct MealEditor: View {
             }
             Section("Foto e preparo") {
                 PhotoInput(photo: $draft.photo)
-                if draft.photo != nil {
-                    Text("Compare a foto com os alimentos do catálogo e informe as quantidades que consumiu.")
-                        .font(.footnote).foregroundStyle(.secondary)
+                if let photo = draft.photo {
+                    PhotoEstimateView(photo: photo, foods: model.catalog) { recognized in
+                        let existing = Set(draft.entries.map(\.food.id))
+                        draft.entries.append(contentsOf: recognized.filter { !existing.contains($0.food.id) })
+                    }
                 }
                 TextField("Ingredientes, óleo e preparo", text: $draft.notes, axis: .vertical)
             }

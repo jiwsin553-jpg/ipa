@@ -97,8 +97,14 @@ struct LabelReview: View {
                     Picker("Unidade", selection: $basis) { ForEach(FoodBasis.allCases) { Text($0.rawValue).tag($0) } }
                     Toggle("Valores por porção", isOn: $perServing)
                     if perServing { DecimalField(title: "Tamanho da porção (\(basis.rawValue))", text: $serving) }
-                    if let kcal = reading.nutrients(column: column)?.kcal {
-                        LabeledContent("Energia lida", value: "\(kcal.display) kcal")
+                    if let nutrients = reading.nutrients(column: column), let photo, let image = UIImage(data: photo) {
+                        HStack(alignment: .top) {
+                            Image(uiImage: image).resizable().scaledToFit().frame(maxWidth: 130)
+                            VStack(alignment: .leading) {
+                                Text(perServing ? "Por porção" : "Por 100 \(basis.rawValue)").font(.headline)
+                                NutritionLine(total: nutrients)
+                            }
+                        }
                     }
                 }
             }
