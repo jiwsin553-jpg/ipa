@@ -41,6 +41,7 @@ enum MealPhotoAnalysis {
         let job = Task.detached(priority: .userInitiated) { () throws -> [MealEntry] in
             let handler = VNImageRequestHandler(data: photo)
             var best: [Int: Float] = [:]
+            var regionsWithFood: [Int: Int] = [:]
             let whole = CGRect(x: 0, y: 0, width: 1, height: 1)
             let regions = [whole] + [0.0, 0.45].flatMap { x in
                 [0.0, 0.45].map { y in CGRect(x: x, y: y, width: 0.55, height: 0.55) }
@@ -54,18 +55,29 @@ enum MealPhotoAnalysis {
                 #endif
                 try handler.perform([request])
                 let observations = request.results ?? []
+                var recognizedHere: Set<Int> = []
                 for result in observations where result.confidence >= 0.35 {
                     let label = result.identifier.lowercased().replacingOccurrences(of: "_", with: " ")
                     guard let ref = references.first(where: { $0.words.contains(label) }) else { continue }
                     best[ref.code] = max(best[ref.code] ?? 0, result.confidence)
+                    recognizedHere.insert(ref.code)
+                }
+                if region != whole {
+                    for code in recognizedHere { regionsWithFood[code, default: 0] += 1 }
                 }
             }
             return references.filter { best[$0.code] != nil }.sorted { best[$0.code]! > best[$1.code]! }.compactMap { ref in
                 guard let food = foods.first(where: { $0.id == "taco-\(ref.code)" }) else { return nil }
-                return MealEntry(food: food, amount: ref.grams, unit: "g")
+                return MealEntry(food: food, amount: portion(reference: ref.grams, regions: regionsWithFood[ref.code] ?? 0), unit: "g")
             }
         }
         return try await withTaskCancellationHandler(operation: { try await job.value }, onCancel: { job.cancel() })
+    }
+
+    static func portion(reference: Double, regions: Int) -> Double {
+        // Coarse visual extent relative to the frame, not a measurement of volume.
+        let scales = [1.0, 0.75, 1.0, 1.25, 1.5]
+        return max(5, (reference * scales[min(4, max(0, regions))] / 5).rounded() * 5)
     }
 }
 
@@ -92,7 +104,7 @@ struct PhotoEstimateView: View {
                         NutritionLine(total: entry.total)
                     }
                 }
-                Text("Porções de referência para os alimentos reconhecidos. Confira preparo, óleo e acompanhamentos. Você pode editar os gramas após adicionar.").font(.footnote)
+                Text("As porções são aproximadas pela presença do alimento nas regiões da foto. O enquadramento altera a estimativa. Confira gramas, preparo e óleo antes de salvar.").font(.footnote)
                 Button(added ? "Estimativa adicionada" : "Adicionar estimativa ao diário") {
                     apply(entries)
                     added = true

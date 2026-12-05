@@ -1,8 +1,25 @@
 import Foundation
+import UIKit
+import Vision
 import XCTest
 @testable import KalIA
 
 final class NutritionTests: XCTestCase {
+    func testPhotoAnalysisOnBundledMeal() async throws {
+        let bundle = Bundle(for: AppModel.self)
+        let photo = try XCTUnwrap(UIImage(named: "BrazilianMeal", in: bundle, compatibleWith: nil)?.jpegData(compressionQuality: 0.9))
+        let foods = try FoodCatalog(bundle: bundle).bundled
+        let entries = try await MealPhotoAnalysis.analyze(photo, foods: foods)
+        let ids = Set(entries.map(\.food.id))
+        XCTAssertFalse(ids.isDisjoint(with: ["taco-3", "taco-561", "taco-410", "taco-157"]),
+                       "Foto do prato feito. Itens reconhecidos: \(ids)")
+        XCTAssertTrue(entries.allSatisfy { $0.valid && $0.total.kcal > 0 })
+    }
+    func testPhotoPortionRespondsToVisibleExtent() {
+        XCTAssertEqual(MealPhotoAnalysis.portion(reference: 100, regions: 1), 75)
+        XCTAssertEqual(MealPhotoAnalysis.portion(reference: 100, regions: 4), 150)
+        XCTAssertEqual(MealPhotoAnalysis.portion(reference: 100, regions: 0), 100)
+    }
     func testMifflinAndActivityFactor() {
         var profile = UserProfile(name: "Teste", age: 30, height: 180, weight: 80)
         profile.activity = .moderate
