@@ -25,20 +25,12 @@ def emblem(side, tint, background):
     overlay = Image.new("RGBA", (side, side))
     draw = ImageDraw.Draw(overlay)
 
-    def rect(x, y, w, h, r, fill):
-        scale = side / 1024
-        draw.rounded_rectangle(tuple(round(value * scale) for value in (x, y, x + w, y + h)),
-                               radius=round(r * scale), fill=fill)
-
-    # The original brief calls for a B monogram. A lightning-shaped cutout carries the energy motif.
-    transparent = (0, 0, 0, 0)
-    rect(294, 254, 132, 524, 31, tint)
-    rect(297, 254, 413, 262, 126, tint)
-    rect(297, 481, 448, 297, 146, tint)
-    rect(425, 356, 157, 63, 31, transparent)
+    # A broad stem and two rising/falling diagonals stay legible at widget size.
     scale = side / 1024
-    bolt = [(554, 476), (439, 611), (498, 611), (476, 714), (614, 572), (547, 572)]
-    draw.polygon([(round(x * scale), round(y * scale)) for x, y in bolt], fill=transparent)
+    outline = [(240, 222), (381, 222), (381, 475), (606, 222), (787, 222),
+               (524, 506), (803, 804), (611, 804), (381, 543),
+               (381, 804), (240, 804)]
+    draw.polygon([(round(x * scale), round(y * scale)) for x, y in outline], fill=tint)
     image.alpha_composite(overlay)
     return image
 

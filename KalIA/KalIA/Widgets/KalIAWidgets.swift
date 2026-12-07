@@ -35,11 +35,11 @@ private struct NutritionWidgetView: View {
         Group {
             if family == .accessoryCircular {
                 Gauge(value: remaining.map { min(max((goal - $0) / max(1, goal), 0), 1) } ?? 0) {
-                    Image(systemName: "flame")
+                    Image("MarkWidget").resizable().scaledToFit().accessibilityHidden(true)
                 }.gaugeStyle(.accessoryCircular)
             } else {
                 VStack(alignment: .leading, spacing: 7) {
-                    Label("Kal IA", systemImage: "flame.fill").font(.caption.bold())
+                    Label { Text("Kal IA") } icon: { Image("MarkWidget").resizable().scaledToFit().frame(width: 20, height: 20) }.font(.caption.bold())
                     if let remaining {
                         Text(abs(remaining).formatted(.number.precision(.fractionLength(0))))
                             .font(.title.bold()).monospacedDigit().minimumScaleFactor(0.6)

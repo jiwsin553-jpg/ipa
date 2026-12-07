@@ -49,7 +49,7 @@ A suíte cobre TMB, TDEE, metas, porções, totais e dados ausentes, busca offli
 
 Para reconstruir a TACO a partir do PDF oficial, use Python com **pdfplumber** e rode **python Scripts/import-taco.py arquivo-taco.pdf KalIA/Resources/FoodDatabase/taco.json**.
 
-As referências de produto orientaram fluxos de foto, diário, busca e acompanhamento de nutrientes. A marca usa o monograma **B** com um recorte de raio conforme o briefing. A foto editorial gerada com ImageGen está em **KalIA/Resources/Assets.xcassets/BrazilianMeal.imageset**. Os ícones podem ser recriados com **Scripts/make-brand.py** e Pillow. [Calograph](https://play.google.com/store/apps/details?id=com.calograph.app) · [Cal AI](https://www.calai.app/) · [MyFitnessPal](https://support.myfitnesspal.com/hc/en-us/articles/360032624771-How-to-use-the-Barcode-Scanner) · [YAZIO](https://www.yazio.com/) · [FatSecret](https://www.fatsecret.com/br) · [Cronometer](https://cronometer.com/)
+As referências de produto orientaram fluxos de foto, diário, busca e acompanhamento de nutrientes. A marca usa o monograma **K** nos ícones do app e do widget. A foto editorial gerada com ImageGen está em **KalIA/Resources/Assets.xcassets/BrazilianMeal.imageset**. Os ícones podem ser recriados com **Scripts/make-brand.py** e Pillow. [Calograph](https://play.google.com/store/apps/details?id=com.calograph.app) · [Cal AI](https://www.calai.app/) · [MyFitnessPal](https://support.myfitnesspal.com/hc/en-us/articles/360032624771-How-to-use-the-Barcode-Scanner) · [YAZIO](https://www.yazio.com/) · [FatSecret](https://www.fatsecret.com/br) · [Cronometer](https://cronometer.com/)
 
 Brief da fotografia no ImageGen integrado: prato feito caseiro com arroz branco, feijão carioca, peito de frango grelhado, couve e tomate em prato de cerâmica escura. Composição editorial fotorrealista 3:2, ângulo oblíquo superior, luz natural direcional, fundo de linho escuro e nenhuma marca ou texto.
 
@@ -68,3 +68,9 @@ O Kal IA processa a foto localmente. O detector verifica sinais de comida e iden
 Adaptação dos pesos para Core ML por Kal IA, com normalização RGB e pesos de meia precisão. [NutriConsistNet V2, revisão 2a3d367](https://huggingface.co/arunapb/nutriconsistnet/tree/2a3d367ebc22df93d077c3833a7c92bdf16d6614) · [licença CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
 As 64 fotos em Tests/PlateFixtures são cópias JPEG de exemplos da divisão oficial de teste do [Nutrition5k, Thames et al.](https://github.com/google-research-datasets/Nutrition5k), obtidas do [espelho RGB](https://huggingface.co/datasets/ai5labsOfficial/nutrition5k) sob [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). O CSV registra os valores de referência e as estimativas locais da versão 1.3 para a comparação pareada. Zero na coluna de comparação indica abstenção.
+
+### Reconhecimento regional (1.5)
+
+Após identificar comida, o app classifica quatro regiões com o modelo de aitalo para alimentos brasileiros. A presença conjunta de arroz e feijão permite complementar os nomes visíveis e moderar o peso total usando porções de referência. Os macronutrientes acompanham o peso ajustado. A estimativa continua local e automática.
+
+Pesos sob Apache-2.0, adaptados para Core ML e meia precisão com Scripts/convert-brazilian-food.py. [Modelo e dados de treinamento](https://huggingface.co/aitalo/convnext-tiny-comida-brasileira/tree/4dd99182f15ce2969ed369cd42fa877426829847). O teste opcional brazilian_test compara as duas estratégias nas mesmas fotos de refeições escolares. As referências de energia usam preparações representativas da TACO. A massa é a da refeição no prato e exclui a sobremesa.

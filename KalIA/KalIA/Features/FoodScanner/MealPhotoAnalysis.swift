@@ -22,6 +22,7 @@ enum MealPhotoAnalysis {
     ]
 
     private static let detector = loadModel("IngredientDetector")
+    private static let regionalClassifier = loadModel("BrazilianRegions")
     private static let plateEstimator = loadModel("PlateEstimator")
 
     private static func loadModel(_ name: String) -> Result<VNCoreMLModel, Error> {
@@ -37,7 +38,7 @@ enum MealPhotoAnalysis {
             return try VNCoreMLModel(for: MLModel(contentsOf: url, configuration: config))
         }
     }
-    static func analyze(_ photo: Data, foods: [FoodItem]) async throws -> [MealEntry] {
+    static func analyze(_ photo: Data, foods: [FoodItem], useRegionalAnalysis: Bool = true) async throws -> [MealEntry] {
         let job = Task.detached(priority: .userInitiated) { () throws -> [MealEntry] in
             let model = try detector.get()
             let request = VNCoreMLRequest(model: model)
@@ -64,13 +65,75 @@ enum MealPhotoAnalysis {
                 return MealEntry(food: food, amount: grams, unit: "g")
             }
             guard foodEvidence else { return [] }
-            let names = Set(entries.map(\.food.name)).union(otherNames).sorted()
-            if let plate = try? wholePlate(photo, names: names) { return [plate] }
+            let regions = useRegionalAnalysis ? try classifyRegions(photo) : []
+            let ids = Set(regions)
+            let hasRice = ids.contains(1) || entries.contains { $0.food.id == "taco-3" }
+            let hasBeans = ids.contains(8) || entries.contains { $0.food.id == "taco-573" }
+            let regionalPlate = hasRice && hasBeans
+            var names = Set(entries.map(\.food.name)).union(otherNames)
+            if regionalPlate {
+                for index in ids {
+                    let reference = regionalFoods[index]
+                    if let code = reference.code, let food = foods.first(where: { $0.id == "taco-\(code)" }) {
+                        names.remove(food.name)
+                    }
+                    names.insert(reference.name)
+                }
+            }
+            if var plate = try? wholePlate(photo, names: names.sorted()) {
+                if regionalPlate {
+                    // Each distinct food contributes a reference serving once, even across adjacent crops.
+                    var anchor = ids.reduce(0.0) { $0 + regionalFoods[$1].grams }
+                    if !ids.contains(1) { anchor += regionalFoods[1].grams }
+                    if !ids.contains(8) { anchor += regionalFoods[8].grams }
+                    let grams = min(plate.amount, sqrt(anchor * plate.amount).rounded())
+                    if let adjusted = MealEntry(food: plate.food, amount: grams, unit: "g") {
+                        let identified = plate.recognizedFoodNames
+                        plate = adjusted
+                        plate.recognizedFoodNames = identified
+                    }
+                }
+                return [plate]
+            }
             return entries
         }
         return try await withTaskCancellationHandler(operation: { try await job.value }, onCancel: { job.cancel() })
     }
 
+    // In classifier output order. These are serving priors, not measured component weights.
+    private static let regionalFoods: [(name: String, code: Int?, grams: Double)] = [
+        ("Abóbora", 64, 80), ("Arroz", 3, 130), ("Batata frita", 93, 85), ("Beterraba", 98, 40),
+        ("Bife à milanesa", 340, 100), ("Carne bovina", 346, 100), ("Cenoura", 109, 50),
+        ("Farofa", 131, 25), ("Feijão", 573, 80), ("Frango", 410, 100), ("Macarrão", nil, 120),
+        ("Macarrão ao molho", nil, 140), ("Maionese de batata", nil, 70), ("Mandioca", 129, 80),
+        ("Milho", 45, 60), ("Ovo", 488, 50), ("Purê", nil, 80), ("Repolho roxo", 150, 35),
+        ("Salada", nil, 40), ("Tomate", 157, 60)
+    ]
+
+    private static func classifyRegions(_ photo: Data) throws -> Set<Int> {
+        guard let model = try? regionalClassifier.get() else { return [] }
+        let handler = VNImageRequestHandler(data: photo)
+        var ids = Set<Int>()
+        for y in [0.05, 0.50] {
+            for x in [0.05, 0.50] {
+                try Task.checkCancellation()
+                let request = VNCoreMLRequest(model: model)
+                request.regionOfInterest = CGRect(x: x, y: y, width: 0.45, height: 0.45)
+                request.imageCropAndScaleOption = .scaleFill
+                guard (try? handler.perform([request])) != nil,
+                      let outputs = request.results as? [VNCoreMLFeatureValueObservation],
+                      let values = outputs.first?.featureValue.multiArrayValue,
+                      values.count == regionalFoods.count else { continue }
+                if let best = (0..<values.count).max(by: { values[$0].doubleValue < values[$1].doubleValue }) {
+                    // The published threshold for the paired staples. Other labels need stronger evidence.
+                    let threshold = best == 1 || best == 8 ? 0.265 : 0.55
+                    guard values[best].doubleValue >= threshold else { continue }
+                    ids.insert(best)
+                }
+            }
+        }
+        return ids
+    }
     private static func wholePlate(_ photo: Data, names: [String]) throws -> MealEntry? {
         let request = VNCoreMLRequest(model: try plateEstimator.get())
         request.imageCropAndScaleOption = .scaleFill

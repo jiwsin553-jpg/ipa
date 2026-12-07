@@ -14,7 +14,7 @@ final class NutritionTests: XCTestCase {
         XCTAssertEqual(entries.count, 1)
         XCTAssertEqual(plate.food.source, .photo)
         let expected = foods.filter { ["taco-3", "taco-573", "taco-410", "taco-157"].contains($0.id) }
-        XCTAssertFalse(Set(plate.recognizedFoodNames ?? []).isDisjoint(with: expected.map(\.name)))
+        XCTAssertFalse(Set(plate.recognizedFoodNames ?? []).isDisjoint(with: expected.map(\.name) + ["Arroz", "Feijão", "Frango", "Tomate"]))
         XCTAssertTrue(entries.allSatisfy { $0.valid && $0.total.kcal > 0 })
     }
     func testWholePlateOnHeldOutMeals() async throws {
@@ -43,11 +43,74 @@ final class NutritionTests: XCTestCase {
         func mean(_ x: [Double]) -> Double { x.reduce(0, +) / Double(max(1, x.count)) }
         print("PLATE_BENCH returned=\(errors.count)/\(rows.count) kcalMAE=\(mean(errors)) massMAE=\(mean(massErrors)) paired=\(paired.count) old=\(mean(baseline)) new=\(mean(paired))")
         XCTAssertEqual(rows.count, 64)
-        XCTAssertGreaterThanOrEqual(errors.count, 48)
+        XCTAssertGreaterThanOrEqual(errors.count, 58)
         XCTAssertGreaterThanOrEqual(paired.count, 26)
-        XCTAssertLessThan(mean(errors), 95)
-        XCTAssertLessThan(mean(massErrors), 70)
+        XCTAssertLessThan(mean(errors), 54)
+        XCTAssertLessThan(mean(massErrors), 36)
         XCTAssertLessThan(mean(paired), mean(baseline))
+    }
+    func testBrazilianMealsAgainstPreviousEstimator() async throws {
+        let bundle = Bundle(for: NutritionTests.self)
+        guard bundle.url(forResource: "emei-55", withExtension: "png") != nil else {
+            throw XCTSkip("Use a opção brazilian_test para incluir as fotos de referência.")
+        }
+        let foods = try FoodCatalog(bundle: Bundle(for: AppModel.self)).bundled
+        // Serving weights from the manual. Kcal use representative prepared TACO foods.
+        let dishes: [(page: Int, mass: Double, kcal: Double?, expected: [String])] = [
+            (53,276,325.88,["arroz","lentilha","frango","agrião"]),
+            (55,252,313.06,["arroz","feijão","carne bovina","couve"]),
+            (57,241,271.95,["arroz","feijão","ovo","beterraba"]),
+            (58,255,284.94,["arroz","feijão","carne bovina","abobrinha"]),
+            (59,295,293.12,["arroz","feijão","peixe","acelga"]),
+            (61,280,336.09,["arroz","feijão","frango","mandioquinha"]),
+            (62,280,311.69,["arroz","feijão","frango","berinjela"]),
+            (52,259,nil,["arroz","feijão","ovo","escarola"]),
+            (56,275,nil,["arroz","feijão","salsicha","purê"])
+        ]
+        var baselineWeightError = Double.infinity
+        var baselineCalorieError = Double.infinity
+        var baselineHits = 0
+        var baselineReturned = 0
+        for regional in [false, true] {
+            var massErrors = [Double](), calorieErrors = [Double]()
+            var correct = 0, named = 0
+            for dish in dishes {
+                let url = try XCTUnwrap(bundle.url(forResource: "emei-\(dish.page)", withExtension: "png"))
+                let entries = try await MealPhotoAnalysis.analyze(Data(contentsOf: url), foods: foods, useRegionalAnalysis: regional)
+                let names = entries.flatMap { $0.recognizedFoodNames ?? [$0.food.name] }
+                let labels = Set(names.map { name -> String in
+                    let lower = name.lowercased()
+                    if lower.contains("carne, bovina") { return "carne bovina" }
+                    if lower.contains("merluza") { return "peixe" }
+                    if lower.contains("baroa") { return "mandioquinha" }
+                    return lower.components(separatedBy: ",")[0]
+                })
+                let mass = entries.reduce(0) { $0 + $1.amount }
+                let kcal = entries.reduce(0) { $0 + $1.total.kcal }
+                if !entries.isEmpty {
+                    massErrors.append(abs(mass - dish.mass))
+                    if let reference = dish.kcal { calorieErrors.append(abs(reference - kcal)) }
+                }
+                correct += labels.intersection(dish.expected).count
+                named += labels.count
+                print("BR_DISH regional=\(regional) page=\(dish.page) grams=\(mass) kcal=\(kcal) labels=\(labels.sorted())")
+            }
+            let weightError = massErrors.reduce(0,+) / Double(max(1, massErrors.count))
+            let calorieError = calorieErrors.reduce(0,+) / Double(max(1, calorieErrors.count))
+            if regional {
+                XCTAssertGreaterThanOrEqual(massErrors.count, baselineReturned)
+                XCTAssertLessThan(weightError, baselineWeightError)
+                XCTAssertLessThan(calorieError, baselineCalorieError)
+                XCTAssertGreaterThan(correct, baselineHits)
+            } else {
+                baselineReturned = massErrors.count
+                baselineWeightError = weightError
+                baselineCalorieError = calorieError
+                baselineHits = correct
+            }
+            XCTAssertGreaterThanOrEqual(massErrors.count, 7)
+            print("BR_TOTAL regional=\(regional) served=\(massErrors.count)/9 correct=\(correct)/36 reported=\(named) kcalMAE=\(calorieErrors.reduce(0,+)/Double(max(1, calorieErrors.count))) gramsMAE=\(massErrors.reduce(0,+)/Double(max(1, massErrors.count)))")
+        }
     }
     @MainActor
     func testAutomaticPhotoRegistration() async throws {

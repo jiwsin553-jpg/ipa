@@ -2,6 +2,10 @@ name: Kal IA · Build iOS
 on:
   workflow_dispatch:
     inputs:
+      brazilian_test:
+        description: Validar também as porções do manual EMEI
+        type: boolean
+        default: false
       widgets:
         description: Incluir extensão opcional WidgetKit
         type: boolean
@@ -26,6 +30,13 @@ jobs:
           xcode-select -p
           xcodebuild -version
           xcodebuild -version -sdk iphoneos
+      - name: Preparar fotos de refeições brasileiras para o teste
+        if: inputs.brazilian_test
+        run: |
+          curl -fsSL --retry 3 'https://www.conhecer.org.br/download/educacao%20infantil/leituras/2/manual_emei.pdf' -o "$RUNNER_TEMP/emei.pdf"
+          python3 -m venv "$RUNNER_TEMP/photo-tests"
+          "$RUNNER_TEMP/photo-tests/bin/pip" -q install pypdfium2 pillow
+          "$RUNNER_TEMP/photo-tests/bin/python" Scripts/prepare-brazilian-tests.py "$RUNNER_TEMP/emei.pdf" Tests/BrazilianFixtures
       - name: Gerar projeto Xcode
         run: |
           command -v xcodegen >/dev/null || brew install xcodegen
