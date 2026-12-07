@@ -15,13 +15,20 @@ enum MealPhotoAnalysis {
         87: (100, 75), 91: (149, 60), 93: (107, 40)
     ]
 
+    private static let detector = Result<VNCoreMLModel, Error> {
+        guard let url = Bundle.main.url(forResource: "IngredientDetector", withExtension: "mlmodelc")
+        else { throw StoreError.missingDatabase }
+        let config = MLModelConfiguration()
+        #if targetEnvironment(simulator)
+        config.computeUnits = .cpuOnly
+        #else
+        config.computeUnits = .all
+        #endif
+        return try VNCoreMLModel(for: MLModel(contentsOf: url, configuration: config))
+    }
     static func analyze(_ photo: Data, foods: [FoodItem]) async throws -> [MealEntry] {
         let job = Task.detached(priority: .userInitiated) { () throws -> [MealEntry] in
-            guard let url = Bundle.main.url(forResource: "IngredientDetector", withExtension: "mlmodelc")
-            else { throw StoreError.missingDatabase }
-            let config = MLModelConfiguration()
-            config.computeUnits = .cpuOnly
-            let model = try VNCoreMLModel(for: MLModel(contentsOf: url, configuration: config))
+            let model = try detector.get()
             let request = VNCoreMLRequest(model: model)
             request.imageCropAndScaleOption = .scaleFill
             try VNImageRequestHandler(data: photo).perform([request])

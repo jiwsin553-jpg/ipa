@@ -15,18 +15,10 @@ struct SettingsView: View {
     var body: some View {
         List {
             Section("Kal IA") {
-                if let profile = model.data.profile {
-                    NavigationLink("Perfil e metas") { ProfileEditor(profile: profile) }
-                }
-                NavigationLink("Bzn Coach") { CoachView() }
-                NavigationLink("Receitas") { RecipeLibraryView() }
-                NavigationLink("Categorias de refeição") { MealCategoriesView() }
                 NavigationLink("Lembretes") { ReminderEditor(settings: model.data.settings) }
                 Picker("Tema", selection: preference(\.theme)) { ForEach(Theme.allCases) { Text($0.rawValue).tag($0) } }
             }
             Section("Privacidade") {
-                Toggle("Consultar Open Food Facts", isOn: preference(\.onlineBarcode))
-                Text("Ao habilitar, o aplicativo envia o código do produto ao Open Food Facts quando o produto não está no catálogo local.").font(.footnote)
                 Toggle("Bloqueio com Face ID ou código", isOn: Binding(get: { model.data.settings.locked }, set: setLock))
                     .disabled(verifying)
             }
@@ -37,16 +29,6 @@ struct SettingsView: View {
                 Button("Restaurar backup JSON") { importPicker = true }
                 Button("Excluir todos os dados", role: .destructive) { confirmErase = true }
             }
-            Section("Conquistas") {
-                Toggle("Mostrar conquistas", isOn: preference(\.achievements))
-                if model.data.settings.achievements {
-                    ForEach(achievements, id: \.title) { achievement in
-                        Label(achievement.title, systemImage: achievement.finished ? "medal.fill" : "medal")
-                            .foregroundStyle(achievement.finished ? Palette.interactive : .secondary)
-                            .accessibilityValue(achievement.finished ? "Concluída" : "Em andamento")
-                    }
-                }
-            }
             Section("Fontes") {
                 if let taco = URL(string: "https://nepa.unicamp.br/tabela-brasileira-de-composicao-de-alimentos-4a-edicao/"),
                    let license = URL(string: "https://opendatacommons.org/licenses/odbl/1-0/") {
@@ -55,7 +37,7 @@ struct SettingsView: View {
                 }
             }
         }
-        .navigationTitle("Mais")
+        .navigationTitle("Ajustes")
         .fileExporter(isPresented: $exporting, document: document, contentType: exportType,
                       defaultFilename: exportType == .json ? "KalIA-backup" : "KalIA-diario") { result in
             if case let .failure(error) = result { model.errorMessage = error.localizedDescription }

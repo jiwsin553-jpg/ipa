@@ -3,8 +3,6 @@ import UIKit
 
 struct DiaryView: View {
     @EnvironmentObject private var model: AppModel
-    @State private var editing: Meal?
-    @State private var copying = false
     @State private var deleting: Meal?
 
     var body: some View {
@@ -12,26 +10,19 @@ struct DiaryView: View {
             Section {
                 DatePicker("Data", selection: $model.day, displayedComponents: .date)
                 NutritionLine(total: model.data.total(on: model.day))
-                Button { editing = Meal(name: model.data.settings.mealNames.first ?? "Refeição", date: mealDate(model.day)) } label: {
-                    Label("Nova refeição", systemImage: "plus.circle")
-                }
-                Button { copying = true } label: { Label("Copiar refeição", systemImage: "doc.on.doc") }
             }
             let meals = model.data.meals(on: model.day)
             if meals.isEmpty {
-                EmptyPanel(title: "Nenhuma refeição", detail: "Registre os alimentos deste dia ou copie uma refeição anterior.", symbol: "book.closed")
+                EmptyPanel(title: "Nenhuma refeição", detail: "As refeições registradas por foto aparecem aqui.", symbol: "book.closed")
             }
             ForEach(meals) { meal in
                 Section {
-                    Button { editing = meal } label: {
-                        VStack(alignment: .leading, spacing: 5) {
-                            LabeledContent(meal.name, value: meal.date.formatted(date: .omitted, time: .shortened)).font(.headline)
-                            NutritionLine(total: meal.total)
-                        }.foregroundStyle(.primary)
+                    VStack(alignment: .leading, spacing: 5) {
+                        LabeledContent(meal.name, value: meal.date.formatted(date: .omitted, time: .shortened)).font(.headline)
+                        NutritionLine(total: meal.total)
                     }
                     .swipeActions {
                         Button("Excluir", role: .destructive) { deleting = meal }
-                        Button("Duplicar") { editing = meal.copied(to: model.day) }.tint(Palette.interactive)
                     }
                     ForEach(meal.entries) { entry in
                         VStack(alignment: .leading, spacing: 3) {
@@ -46,45 +37,13 @@ struct DiaryView: View {
                 }
             }
         }
-        .navigationTitle("Diário alimentar")
-        .sheet(item: $editing) { meal in NavigationStack { MealEditor(meal: meal) } }
-        .sheet(isPresented: $copying, onDismiss: openCopiedMeal) {
-            NavigationStack {
-                List {
-                    Section("Favoritas") {
-                        if model.data.favorites.isEmpty { Text("Nenhuma refeição favorita.").foregroundStyle(.secondary) }
-                        ForEach(model.data.favorites) { meal in
-                            Button(meal.name) { queueCopy(meal) }
-                                .swipeActions {
-                                    Button("Remover", role: .destructive) { model.update { $0.favorites.removeAll { $0.id == meal.id } } }
-                                }
-                        }
-                    }
-                    Section("Dias anteriores") {
-                        let history = model.data.meals.filter { $0.date < Calendar.current.startOfDay(for: model.day) }
-                            .sorted { $0.date > $1.date }
-                        if history.isEmpty { Text("Nenhum registro anterior.").foregroundStyle(.secondary) }
-                        ForEach(history) { meal in
-                            Button {
-                                queueCopy(meal)
-                            } label: {
-                                LabeledContent(meal.name, value: meal.date.formatted(date: .abbreviated, time: .omitted))
-                            }
-                        }
-                    }
-                }
-                .navigationTitle("Copiar refeição")
-                .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Fechar") { copying = false } } }
-            }
-        }
+        .navigationTitle("Histórico")
         .confirmationDialog("Excluir refeição?", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }), presenting: deleting) { meal in
             Button("Excluir", role: .destructive) { model.update { $0.meals.removeAll { $0.id == meal.id } } }
         }
     }
 
-    @State private var copied: Meal?
-    private func queueCopy(_ meal: Meal) { copied = meal.copied(to: model.day); copying = false }
-    private func openCopiedMeal() { editing = copied; copied = nil }
+
 }
 
 struct MealEditor: View {

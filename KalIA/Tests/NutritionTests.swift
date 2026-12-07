@@ -15,6 +15,21 @@ final class NutritionTests: XCTestCase {
                        "Foto do prato feito. Itens reconhecidos: \(ids)")
         XCTAssertTrue(entries.allSatisfy { $0.valid && $0.total.kcal > 0 })
     }
+    @MainActor
+    func testAutomaticPhotoRegistration() async throws {
+        let model = AppModel()
+        let photo = try XCTUnwrap(UIImage(named: "BrazilianMeal")?.jpegData(compressionQuality: 0.9))
+        let before = model.data.meals.count
+        await model.registerPhoto(Data())
+        XCTAssertEqual(model.data.meals.count, before)
+        await model.registerPhoto(photo)
+        XCTAssertEqual(model.data.meals.count, before + 1)
+        let meal = try XCTUnwrap(model.data.meals.last)
+        defer { model.update { $0.meals.removeAll { $0.id == meal.id } } }
+        XCTAssertEqual(meal.photo, photo)
+        XCTAssertGreaterThan(meal.total.kcal, 0)
+        XCTAssertTrue(try LocalStore().load().meals.contains { $0.id == meal.id })
+    }
     func testPhotoPortionRespondsToVisibleExtent() {
         XCTAssertEqual(MealPhotoAnalysis.portion(reference: 100, regions: 1), 75)
         XCTAssertEqual(MealPhotoAnalysis.portion(reference: 100, regions: 4), 150)

@@ -38,6 +38,7 @@ struct PhotoInput: View {
                     return
                 }
                 guard !Task.isCancelled else { return }
+                self.gallery = nil
                 photo = encoded
                 error = nil
             } catch {

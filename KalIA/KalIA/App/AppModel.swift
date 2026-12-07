@@ -29,6 +29,30 @@ final class AppModel: ObservableObject {
         }
     }
 
+    @Published private(set) var analyzingPhoto = false
+    @Published private(set) var photoMessage: String?
+
+    func registerPhoto(_ photo: Data) async {
+        guard !analyzingPhoto else { return }
+        analyzingPhoto = true
+        photoMessage = nil
+        let date = Date.now
+        defer { analyzingPhoto = false }
+        do {
+            let entries = try await MealPhotoAnalysis.analyze(photo, foods: catalog)
+            guard !entries.isEmpty else {
+                photoMessage = "Nenhum alimento reconhecido. Tente uma foto mais próxima, com boa luz."
+                return
+            }
+            let meal = Meal(name: "Refeição por foto", date: date, entries: entries, photo: photo)
+            if save(meal) {
+                photoMessage = "Salvo no histórico · \(meal.total.kcal.display) kcal estimadas."
+            }
+        } catch {
+            photoMessage = "Não foi possível analisar a foto. Tente novamente."
+        }
+    }
+
     var foods: [FoodItem] { data.foods + data.cachedProducts + catalog }
     var goal: NutritionGoal? { data.profile.map(NutritionEngine.goal) }
 
