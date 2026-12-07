@@ -30,6 +30,14 @@ final class NutritionTests: XCTestCase {
         XCTAssertGreaterThan(meal.total.kcal, 0)
         XCTAssertTrue(try LocalStore().load().meals.contains { $0.id == meal.id })
     }
+    func testPhotoReferencesUseCatalogPortions() throws {
+        let catalog = try FoodCatalog(bundle: Bundle(for: AppModel.self)).bundled
+        for ref in MealPhotoAnalysis.references.values {
+            let food = try XCTUnwrap(catalog.first { $0.id == "taco-\(ref.code)" })
+            let entry = try XCTUnwrap(MealEntry(food: food, amount: ref.grams, unit: "g"))
+            XCTAssertTrue(entry.valid)
+        }
+    }
     func testPhotoPortionRespondsToVisibleExtent() {
         XCTAssertEqual(MealPhotoAnalysis.portion(reference: 100, fraction: 0.0625), 50)
         XCTAssertEqual(MealPhotoAnalysis.portion(reference: 100, fraction: 0.5625), 150)
@@ -85,7 +93,7 @@ final class NutritionTests: XCTestCase {
         let catalog = try FoodCatalog(bundle: Bundle(for: AppModel.self))
         XCTAssertEqual(catalog.bundled.count, 591)
         XCTAssertTrue(FoodCatalog.search("aroz integral cozido", in: catalog.bundled).contains { $0.id == "taco-1" })
-        XCTAssertTrue(FoodCatalog.search("feijao carioca", in: catalog.bundled).contains { $0.id == "taco-573" })
+        XCTAssertTrue(FoodCatalog.search("feijao carioca", in: catalog.bundled).contains { $0.id == "taco-561" })
         XCTAssertTrue(FoodCatalog.search("impossivel123", in: catalog.bundled).isEmpty)
         XCTAssertEqual(MealPlanner.library(catalog.bundled).count, 10)
     }

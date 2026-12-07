@@ -46,7 +46,7 @@ final class AppModel: ObservableObject {
             }
             let meal = Meal(name: "Refeição por foto", date: date, entries: entries, photo: photo)
             if save(meal) {
-                photoMessage = "Salvo no histórico · \(meal.total.kcal.display) kcal estimadas."
+                photoMessage = "Salvo no histórico · \(meal.total.kcal.display) kcal nos alimentos identificados."
             }
         } catch {
             photoMessage = "Não foi possível analisar a foto. Tente novamente."
