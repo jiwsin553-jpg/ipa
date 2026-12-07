@@ -29,7 +29,7 @@ norm.featureName = image.name
 norm.scaler.channelScale = 1 / 255
 aliases = {}
 for level, size in enumerate([96, 48, 24]):
-    for head, channels, name in [(2, 64, "boxes"), (3, 104, "classes")]:
+    for head, channels, name in [(2, 64, "boxes"), (3, 104, "classes"), (4, 32, "coefficients")]:
         node_name = f"/model.22/cv{head}.{level}/cv{head}.{level}.2/Conv"
         original = next(n.output[0] for n in graph.node if n.name == node_name)
         aliases[original] = f"{name}{level}"
@@ -37,6 +37,12 @@ for level, size in enumerate([96, 48, 24]):
         output.name = aliases[original]
         output.type.multiArrayType.shape.extend([channels, size, size])
         output.type.multiArrayType.dataType = FeatureTypes_pb2.ArrayFeatureType.FLOAT32
+
+aliases["output1"] = "prototypes"
+output = model.description.output.add()
+output.name = "prototypes"
+output.type.multiArrayType.shape.extend([32, 192, 192])
+output.type.multiArrayType.dataType = FeatureTypes_pb2.ArrayFeatureType.FLOAT32
 
 required = set(aliases)
 nodes = []
@@ -57,10 +63,15 @@ for node in reversed(nodes):
     layer.output.extend(aliases.get(k, k) for k in node.output)
     attr = {a.name: onnx.helper.get_attribute_value(a) for a in node.attribute}
     op = node.op_type
-    if op == "Conv":
+    if op in ("Conv", "ConvTranspose"):
         conv = layer.convolution
         w = weights[node.input[1]]
-        conv.outputChannels, conv.kernelChannels = w.shape[:2]
+        conv.isDeconvolution = op == "ConvTranspose"
+        if conv.isDeconvolution:
+            assert attr["group"] == 1 and not any(attr.get("output_padding", []))
+            conv.kernelChannels, conv.outputChannels = w.shape[:2]
+        else:
+            conv.outputChannels, conv.kernelChannels = w.shape[:2]
         conv.kernelSize.extend(w.shape[2:])
         conv.stride.extend(attr["strides"])
         conv.dilationFactor.extend(attr["dilations"])

@@ -5,7 +5,13 @@ import Vision
 enum MealPhotoAnalysis {
     // Detector class -> representative TACO food and editable reference serving (g).
     static let references: [Int: (code: Int, grams: Double)] = [
-        3: (93, 85), 18: (561, 100), 24: (488, 50), 25: (222, 130),
+        4: (495, 25), 5: (8, 30), 6: (61, 25), 17: (587, 25), 19: (588, 25),
+        22: (597, 25), 23: (558, 25), 35: (521, 20), 36: (244, 100), 37: (220, 45),
+        38: (243, 130), 39: (194, 55), 47: (432, 120), 49: (423, 70),
+        53: (287, 75), 54: (301, 120), 68: (584, 90), 76: (108, 5),
+        79: (147, 70), 81: (64, 100), 83: (148, 45), 88: (76, 40),
+        92: (125, 40), 94: (144, 55), 95: (162, 70), 96: (162, 70),
+        3: (93, 85), 18: (573, 100), 24: (488, 50), 25: (222, 130),
         28: (163, 75), 29: (182, 90), 30: (239, 80), 34: (231, 100),
         40: (164, 100), 41: (256, 80), 42: (207, 75), 43: (236, 150),
         44: (214, 130), 45: (235, 150), 46: (346, 120), 48: (410, 120),
@@ -30,58 +36,137 @@ enum MealPhotoAnalysis {
         let job = Task.detached(priority: .userInitiated) { () throws -> [MealEntry] in
             let model = try detector.get()
             let request = VNCoreMLRequest(model: model)
-            request.imageCropAndScaleOption = .scaleFill
+            request.imageCropAndScaleOption = .scaleFit
             try VNImageRequestHandler(data: photo).perform([request])
             try Task.checkCancellation()
             let outputs = (request.results as? [VNCoreMLFeatureValueObservation]) ?? []
-            var hits: [Int: (score: Double, fraction: Double)] = [:]
+            let maps = Dictionary(uniqueKeysWithValues: outputs.compactMap { item -> (String, Map)? in
+                guard let values = item.featureValue.multiArrayValue, let map = Map(values) else { return nil }
+                return (item.featureName, map)
+            })
+            guard let prototypes = maps["prototypes"], prototypes.channels == 32 else { throw ScanError.invalidModel }
+            var candidates: [Candidate] = []
             for level in 0..<3 {
-                guard let scores = outputs.first(where: { $0.featureName == "classes\(level)" })?.featureValue.multiArrayValue,
-                      let boxes = outputs.first(where: { $0.featureName == "boxes\(level)" })?.featureValue.multiArrayValue,
-                      scores.shape.count >= 3 else { continue }
-                let size = scores.shape.last!.intValue
-                let strides = scores.strides.suffix(3).map(\.intValue)
-                // Core ML model declares FLOAT32 detector output maps.
-                guard scores.dataType == .float32 && boxes.dataType == .float32 else { continue }
-                let logits = scores.dataPointer.assumingMemoryBound(to: Float.self)
-                for label in references.keys {
-                    var highest: Float = 0  // sigmoid(0) = 0.5
-                    var location = (x: 0, y: 0)
-                    for y in 0..<size {
-                        let row = label * strides[0] + y * strides[1]
-                        for x in 0..<size {
-                            let logit = logits[row + x * strides[2]]
-                            if logit > highest { highest = logit; location = (x, y) }
-                        }
-                    }
-                    guard highest > 0, Double(highest) > (hits[label]?.score ?? 0) else { continue }
-                    let bs = boxes.strides.suffix(3).map(\.intValue)
-                    let values = boxes.dataPointer.assumingMemoryBound(to: Float.self)
-                    let offset = location.y * bs[1] + location.x * bs[2]
-                    let edges = (0..<4).map { side -> Double in
-                        let bins = (0..<16).map { Double(values[offset + (side * 16 + $0) * bs[0]]) }
-                        let peak = bins.max() ?? 0
-                        let weights = bins.map { exp($0 - peak) }
-                        return weights.enumerated().reduce(0.0) { $0 + Double($1.offset) * $1.element } / weights.reduce(0, +)
-                    }
-                    let width = (edges[0] + edges[2]) / Double(size)
-                    let height = (edges[1] + edges[3]) / Double(size)
-                    hits[label] = (Double(highest), min(1, width * height))
-                }
+                guard let classes = maps["classes\(level)"], let boxes = maps["boxes\(level)"],
+                      let coefficients = maps["coefficients\(level)"] else { throw ScanError.invalidModel }
+                candidates += detections(classes: classes, boxes: boxes, coefficients: coefficients)
             }
-            return hits.sorted { $0.value.score > $1.value.score }.compactMap { label, hit in
-                guard let ref = references[label], let food = foods.first(where: { $0.id == "taco-\(ref.code)" }) else { return nil }
-                let bucket = max(1, min(4, Int(ceil(hit.fraction * 8))))
-                return MealEntry(food: food, amount: portion(reference: ref.grams, regions: bucket), unit: "g")
+            let servings = try portions(candidates: candidates, prototypes: prototypes)
+            return servings.compactMap { code, grams in
+                guard let food = foods.first(where: { $0.id == "taco-\(code)" }) else { return nil }
+                return MealEntry(food: food, amount: grams, unit: "g")
             }
         }
         return try await withTaskCancellationHandler(operation: { try await job.value }, onCancel: { job.cancel() })
     }
 
-    static func portion(reference: Double, regions: Int) -> Double {
-        // Coarse visual extent relative to the frame, not a measurement of volume.
-        let scales = [1.0, 0.75, 1.0, 1.25, 1.5]
-        return max(5, (reference * scales[min(4, max(0, regions))] / 5).rounded() * 5)
+    private enum ScanError: Error { case invalidModel }
+
+    // The compiled model returns channel-first feature maps, including batch axes of size one.
+    private struct Map {
+        let storage: MLMultiArray
+        let data: UnsafePointer<Float>
+        let channels, rows, cols, sc, sy, sx: Int
+
+        init?(_ array: MLMultiArray) {
+            let shape = array.shape.suffix(3).map(\.intValue)
+            let strides = Array(array.strides.suffix(3))
+            guard shape.count == 3, array.dataType == .float32 else { return nil }
+            storage = array
+            data = UnsafePointer(array.dataPointer.assumingMemoryBound(to: Float.self))
+            (channels, rows, cols) = (shape[0], shape[1], shape[2])
+            (sc, sy, sx) = (strides[0].intValue, strides[1].intValue, strides[2].intValue)
+        }
+
+        subscript(_ c: Int, _ y: Int, _ x: Int) -> Float { data[c * sc + y * sy + x * sx] }
+    }
+
+    private struct Candidate {
+        let label: Int
+        let score: Float
+        let box: CGRect
+        let weights: [Float]
+    }
+
+    private static func detections(classes: Map, boxes: Map, coefficients: Map) -> [Candidate] {
+        var result: [Candidate] = []
+        for y in 0..<classes.rows {
+            for x in 0..<classes.cols {
+                // Require a supported class to win against all labels, including background.
+                var best = 0
+                var score = Float(0)
+                for c in 0..<classes.channels where classes[c, y, x] > score {
+                    best = c
+                    score = classes[c, y, x]
+                }
+                guard score > 0, references[best] != nil else { continue }
+                let edges = (0..<4).map { side -> Double in
+                    let bins = (0..<16).map { Double(boxes[side * 16 + $0, y, x]) }
+                    let peak = bins.max() ?? 0
+                    let weights = bins.map { exp($0 - peak) }
+                    return weights.enumerated().reduce(0.0) { $0 + Double($1.offset) * $1.element } / weights.reduce(0, +)
+                }
+                let rect = CGRect(x: (Double(x) + 0.5 - edges[0]) / Double(classes.cols),
+                                  y: (Double(y) + 0.5 - edges[1]) / Double(classes.rows),
+                                  width: (edges[0] + edges[2]) / Double(classes.cols),
+                                  height: (edges[1] + edges[3]) / Double(classes.rows))
+                result.append(Candidate(label: best, score: score, box: rect,
+                                        weights: (0..<32).map { coefficients[$0, y, x] }))
+            }
+        }
+        return result
+    }
+
+    private static func portions(candidates: [Candidate], prototypes: Map) throws -> [(Int, Double)] {
+        var accepted: [Candidate] = []
+        var claimed = Set<Int>()
+        var areas: [Int: Int] = [:]
+        var frame = CGRect.null
+        // Sample the native mask at half resolution. Each foreground cell contributes once.
+        let width = prototypes.cols / 2, height = prototypes.rows / 2
+        for candidate in candidates.sorted(by: { $0.score > $1.score }) {
+            try Task.checkCancellation()
+            let rect = candidate.box.intersection(CGRect(x: 0, y: 0, width: 1, height: 1))
+            guard !rect.isNull, !rect.isEmpty else { continue }
+            if accepted.contains(where: { previous in
+                let intersection = previous.box.intersection(candidate.box)
+                let overlap = intersection.isNull ? 0 : intersection.width * intersection.height
+                let union = previous.box.width * previous.box.height + candidate.box.width * candidate.box.height - overlap
+                return previous.label == candidate.label && overlap > 0.55 * union
+            }) { continue }
+            var pixels: [Int] = []
+            for y in Int(floor(rect.minY * CGFloat(height)))..<min(height, Int(ceil(rect.maxY * CGFloat(height)))) {
+                for x in Int(floor(rect.minX * CGFloat(width)))..<min(width, Int(ceil(rect.maxX * CGFloat(width)))) {
+                    var logit: Float = 0
+                    for c in 0..<32 { logit += candidate.weights[c] * prototypes[c, 2*y+1, 2*x+1] }
+                    if logit > 0 { pixels.append(y * width + x) }
+                }
+            }
+            let fresh = pixels.filter { !claimed.contains($0) }
+            guard fresh.count >= 4, fresh.count * 2 > pixels.count else { continue }
+            accepted.append(candidate)
+            claimed.formUnion(fresh)
+            areas[candidate.label, default: 0] += fresh.count
+            for pixel in fresh {
+                frame = frame.union(CGRect(x: pixel % width, y: pixel / width, width: 1, height: 1))
+            }
+        }
+        guard !frame.isNull else { return [] }
+        var totals: [Int: Double] = [:]
+        for (label, area) in areas {
+            guard let reference = references[label] else { continue }
+            let fraction = Double(area) / Double(frame.width * frame.height)
+            // A single component has no other food as a size cue. Use its reference serving.
+            let grams = areas.count == 1 ? reference.grams : portion(reference: reference.grams, fraction: fraction)
+            totals[reference.code, default: 0] += grams
+        }
+        return totals.sorted { $0.key < $1.key }.map { ($0.key, $0.value) }
+    }
+
+    static func portion(reference: Double, fraction: Double) -> Double {
+        // Relative projected area modulates a typical serving. Depth is unknown.
+        let scale = min(2.5, max(0.12, sqrt(max(0, fraction) / 0.25)))
+        return max(1, (reference * scale).rounded())
     }
 }
 

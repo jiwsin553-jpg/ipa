@@ -11,7 +11,7 @@ final class NutritionTests: XCTestCase {
         let foods = try FoodCatalog(bundle: bundle).bundled
         let entries = try await MealPhotoAnalysis.analyze(photo, foods: foods)
         let ids = Set(entries.map(\.food.id))
-        XCTAssertFalse(ids.isDisjoint(with: ["taco-3", "taco-561", "taco-410", "taco-157"]),
+        XCTAssertFalse(ids.isDisjoint(with: ["taco-3", "taco-573", "taco-410", "taco-157"]),
                        "Foto do prato feito. Itens reconhecidos: \(ids)")
         XCTAssertTrue(entries.allSatisfy { $0.valid && $0.total.kcal > 0 })
     }
@@ -31,9 +31,9 @@ final class NutritionTests: XCTestCase {
         XCTAssertTrue(try LocalStore().load().meals.contains { $0.id == meal.id })
     }
     func testPhotoPortionRespondsToVisibleExtent() {
-        XCTAssertEqual(MealPhotoAnalysis.portion(reference: 100, regions: 1), 75)
-        XCTAssertEqual(MealPhotoAnalysis.portion(reference: 100, regions: 4), 150)
-        XCTAssertEqual(MealPhotoAnalysis.portion(reference: 100, regions: 0), 100)
+        XCTAssertEqual(MealPhotoAnalysis.portion(reference: 100, fraction: 0.0625), 50)
+        XCTAssertEqual(MealPhotoAnalysis.portion(reference: 100, fraction: 0.5625), 150)
+        XCTAssertEqual(MealPhotoAnalysis.portion(reference: 100, fraction: 0.25), 100)
     }
     func testMifflinAndActivityFactor() {
         var profile = UserProfile(name: "Teste", age: 30, height: 180, weight: 80)
@@ -85,7 +85,7 @@ final class NutritionTests: XCTestCase {
         let catalog = try FoodCatalog(bundle: Bundle(for: AppModel.self))
         XCTAssertEqual(catalog.bundled.count, 591)
         XCTAssertTrue(FoodCatalog.search("aroz integral cozido", in: catalog.bundled).contains { $0.id == "taco-1" })
-        XCTAssertTrue(FoodCatalog.search("feijao carioca", in: catalog.bundled).contains { $0.id == "taco-561" })
+        XCTAssertTrue(FoodCatalog.search("feijao carioca", in: catalog.bundled).contains { $0.id == "taco-573" })
         XCTAssertTrue(FoodCatalog.search("impossivel123", in: catalog.bundled).isEmpty)
         XCTAssertEqual(MealPlanner.library(catalog.bundled).count, 10)
     }
