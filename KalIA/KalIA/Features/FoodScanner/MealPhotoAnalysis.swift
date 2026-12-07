@@ -21,16 +21,21 @@ enum MealPhotoAnalysis {
         87: (100, 75), 91: (149, 60), 93: (107, 40)
     ]
 
-    private static let detector = Result<VNCoreMLModel, Error> {
-        guard let url = Bundle.main.url(forResource: "IngredientDetector", withExtension: "mlmodelc")
-        else { throw StoreError.missingDatabase }
-        let config = MLModelConfiguration()
-        #if targetEnvironment(simulator)
-        config.computeUnits = .cpuOnly
-        #else
-        config.computeUnits = .all
-        #endif
-        return try VNCoreMLModel(for: MLModel(contentsOf: url, configuration: config))
+    private static let detector = loadModel("IngredientDetector")
+    private static let plateEstimator = loadModel("PlateEstimator")
+
+    private static func loadModel(_ name: String) -> Result<VNCoreMLModel, Error> {
+        Result {
+            guard let url = Bundle.main.url(forResource: name, withExtension: "mlmodelc")
+            else { throw StoreError.missingDatabase }
+            let config = MLModelConfiguration()
+            #if targetEnvironment(simulator)
+            config.computeUnits = .cpuOnly
+            #else
+            config.computeUnits = .all
+            #endif
+            return try VNCoreMLModel(for: MLModel(contentsOf: url, configuration: config))
+        }
     }
     static func analyze(_ photo: Data, foods: [FoodItem]) async throws -> [MealEntry] {
         let job = Task.detached(priority: .userInitiated) { () throws -> [MealEntry] in
@@ -46,20 +51,46 @@ enum MealPhotoAnalysis {
             })
             guard let prototypes = maps["prototypes"], prototypes.channels == 32 else { throw ScanError.invalidModel }
             var candidates: [Candidate] = []
+            var foodEvidence = false
+            var otherNames = Set<String>()
             for level in 0..<3 {
                 guard let classes = maps["classes\(level)"], let boxes = maps["boxes\(level)"],
                       let coefficients = maps["coefficients\(level)"] else { throw ScanError.invalidModel }
-                candidates += detections(classes: classes, boxes: boxes, coefficients: coefficients)
+                candidates += detections(classes: classes, boxes: boxes, coefficients: coefficients, foodEvidence: &foodEvidence, otherNames: &otherNames)
             }
             let servings = try portions(candidates: candidates, prototypes: prototypes)
-            return servings.compactMap { code, grams in
+            let entries: [MealEntry] = servings.compactMap { code, grams in
                 guard let food = foods.first(where: { $0.id == "taco-\(code)" }) else { return nil }
                 return MealEntry(food: food, amount: grams, unit: "g")
             }
+            guard foodEvidence else { return [] }
+            let names = Set(entries.map(\.food.name)).union(otherNames).sorted()
+            if let plate = try? wholePlate(photo, names: names) { return [plate] }
+            return entries
         }
         return try await withTaskCancellationHandler(operation: { try await job.value }, onCancel: { job.cancel() })
     }
 
+    private static func wholePlate(_ photo: Data, names: [String]) throws -> MealEntry? {
+        let request = VNCoreMLRequest(model: try plateEstimator.get())
+        request.imageCropAndScaleOption = .scaleFill
+        try VNImageRequestHandler(data: photo).perform([request])
+        let outputs = request.results as? [VNCoreMLFeatureValueObservation] ?? []
+        func head(_ name: String) -> MLMultiArray? {
+            outputs.first { $0.featureName == name }?.featureValue.multiArrayValue
+        }
+        guard let mass = head("mass_head"), mass.count == 1,
+              let density = head("density_head"), density.count == 4 else { return nil }
+        func softplus(_ x: Double) -> Double { max(0, x) + log1p(exp(-abs(x))) }
+        let grams = softplus(mass[0].doubleValue).rounded()
+        let values = (0..<4).map { softplus(density[$0].doubleValue) * 100 }
+        let per100 = Nutrients(kcal: values[0], protein: values[3], carbs: values[2], fat: values[1])
+        let food = FoodItem(name: "Prato completo", nutrients: per100, source: .photo)
+        guard grams.isFinite, grams >= 1, food.valid,
+              var entry = MealEntry(food: food, amount: grams, unit: "g") else { return nil }
+        entry.recognizedFoodNames = names
+        return entry
+    }
     private enum ScanError: Error { case invalidModel }
 
     // The compiled model returns channel-first feature maps, including batch axes of size one.
@@ -88,17 +119,24 @@ enum MealPhotoAnalysis {
         let weights: [Float]
     }
 
-    private static func detections(classes: Map, boxes: Map, coefficients: Map) -> [Candidate] {
+    private static let extraLabels = [8: "Sorvete", 10: "Bolo", 13: "Café", 15: "Leite",
+                                      50: "Carne frita", 57: "Sopa", 60: "Hambúrguer", 61: "Pizza",
+                                      64: "Macarrão", 65: "Macarrão", 67: "Torta", 102: "Salada"]
+
+    private static func detections(classes: Map, boxes: Map, coefficients: Map,
+                                   foodEvidence: inout Bool, otherNames: inout Set<String>) -> [Candidate] {
         var result: [Candidate] = []
         for y in 0..<classes.rows {
             for x in 0..<classes.cols {
                 // Require a supported class to win against all labels, including background.
                 var best = 0
-                var score = Float(0)
+                var score = -Float.infinity
                 for c in 0..<classes.channels where classes[c, y, x] > score {
                     best = c
                     score = classes[c, y, x]
                 }
+                if best > 0, best < 103, score > -0.84729786 { foodEvidence = true } // sigmoid > 0.30
+                if score > 0, let name = extraLabels[best] { otherNames.insert(name) }
                 guard score > 0, references[best] != nil else { continue }
                 let edges = (0..<4).map { side -> Double in
                     let bins = (0..<16).map { Double(boxes[side * 16 + $0, y, x]) }

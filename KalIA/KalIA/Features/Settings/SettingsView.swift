@@ -30,6 +30,8 @@ struct SettingsView: View {
                 Button("Excluir todos os dados", role: .destructive) { confirmErase = true }
             }
             Section("Fontes") {
+                Link("NutriConsistNet V2 · arunapb · modelo adaptado para Core ML", destination: URL(string: "https://huggingface.co/arunapb/nutriconsistnet")!)
+                Link("Licença do modelo · CC BY 4.0", destination: URL(string: "https://creativecommons.org/licenses/by/4.0/")!)
                 if let taco = URL(string: "https://nepa.unicamp.br/tabela-brasileira-de-composicao-de-alimentos-4a-edicao/"),
                    let license = URL(string: "https://opendatacommons.org/licenses/odbl/1-0/") {
                     Link("TACO · NEPA/UNICAMP, 4ª edição (2011)", destination: taco)

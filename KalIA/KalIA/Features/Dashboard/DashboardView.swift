@@ -28,6 +28,9 @@ struct DashboardView: View {
                         Text("\(last.total.kcal.display) kcal").font(.headline)
                         ForEach(last.entries) { entry in
                             LabeledContent(entry.food.name, value: "\(entry.amount.display) \(entry.unit)")
+                            if let names = entry.recognizedFoodNames, !names.isEmpty {
+                                Text(names.joined(separator: " · ")).font(.footnote).foregroundStyle(.secondary)
+                            }
                         }
                     }
                 }

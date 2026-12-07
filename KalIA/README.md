@@ -60,3 +60,11 @@ Brief da fotografia no ImageGen integrado: prato feito caseiro com arroz branco,
 - O Bzn Coach responde por regras a partir do diário e do catálogo. Para futuras integrações com Bzn Water e HealthKit, o domínio define o contrato de leitura autorizada **WellnessImportSource**. Os conectores ainda precisam ser implementados.
 - O armazenamento usa um estado de domínio versionado em Core Data. Mudanças futuras de formato exigirão a migração correspondente.
 - A compilação com SDK iOS, os testes XCTest e a geração do IPA são executados pelo runner macOS do GitHub Actions.
+
+### Estimativa pelo prato inteiro (1.4)
+
+O Kal IA processa a foto localmente. O detector verifica sinais de comida e identifica itens visíveis. O modelo NutriConsistNet V2, de arunapb, estima o peso, a energia e os macronutrientes do prato completo. A lista de alimentos identificados é descritiva. A estimativa total entra uma única vez no diário. Fibras ficam indisponíveis nessa análise.
+
+Adaptação dos pesos para Core ML por Kal IA, com normalização RGB e pesos de meia precisão. [NutriConsistNet V2, revisão 2a3d367](https://huggingface.co/arunapb/nutriconsistnet/tree/2a3d367ebc22df93d077c3833a7c92bdf16d6614) · [licença CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
+As 64 fotos em Tests/PlateFixtures são cópias JPEG de exemplos da divisão oficial de teste do [Nutrition5k, Thames et al.](https://github.com/google-research-datasets/Nutrition5k), obtidas do [espelho RGB](https://huggingface.co/datasets/ai5labsOfficial/nutrition5k) sob [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). O CSV registra os valores de referência e as estimativas locais da versão 1.3 para a comparação pareada. Zero na coluna de comparação indica abstenção.

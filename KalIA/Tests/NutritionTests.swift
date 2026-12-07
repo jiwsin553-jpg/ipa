@@ -10,10 +10,44 @@ final class NutritionTests: XCTestCase {
         let photo = try XCTUnwrap(UIImage(named: "BrazilianMeal", in: bundle, compatibleWith: nil)?.jpegData(compressionQuality: 0.9))
         let foods = try FoodCatalog(bundle: bundle).bundled
         let entries = try await MealPhotoAnalysis.analyze(photo, foods: foods)
-        let ids = Set(entries.map(\.food.id))
-        XCTAssertFalse(ids.isDisjoint(with: ["taco-3", "taco-573", "taco-410", "taco-157"]),
-                       "Foto do prato feito. Itens reconhecidos: \(ids)")
+        let plate = try XCTUnwrap(entries.first)
+        XCTAssertEqual(entries.count, 1)
+        XCTAssertEqual(plate.food.source, .photo)
+        let expected = foods.filter { ["taco-3", "taco-573", "taco-410", "taco-157"].contains($0.id) }
+        XCTAssertFalse(Set(plate.recognizedFoodNames ?? []).isDisjoint(with: expected.map(\.name)))
         XCTAssertTrue(entries.allSatisfy { $0.valid && $0.total.kcal > 0 })
+    }
+    func testWholePlateOnHeldOutMeals() async throws {
+        let bundle = Bundle(for: NutritionTests.self)
+        let manifest = try XCTUnwrap(bundle.url(forResource: "plate-reference", withExtension: "csv"))
+        let rows = try String(contentsOf: manifest, encoding: .utf8).split(whereSeparator: \.isNewline).dropFirst()
+        let foods = try FoodCatalog(bundle: Bundle(for: AppModel.self)).bundled
+        var errors: [Double] = [], massErrors: [Double] = []
+        var paired: [Double] = [], baseline: [Double] = []
+        for row in rows {
+            let fields = row.split(separator: ",")
+            let url = try XCTUnwrap(bundle.url(forResource: String(fields[0]), withExtension: "jpg"))
+            let kcal = try XCTUnwrap(Double(fields[1]))
+            let grams = try XCTUnwrap(Double(fields[2]))
+            let previous = try XCTUnwrap(Double(fields[3]))
+            let entries = try await MealPhotoAnalysis.analyze(Data(contentsOf: url), foods: foods)
+            guard let plate = entries.first, plate.food.source == .photo else { continue }
+            let error = abs(plate.total.kcal - kcal)
+            errors.append(error)
+            massErrors.append(abs(plate.amount - grams))
+            if previous > 0 {
+                paired.append(error)
+                baseline.append(abs(previous - kcal))
+            }
+        }
+        func mean(_ x: [Double]) -> Double { x.reduce(0, +) / Double(max(1, x.count)) }
+        print("PLATE_BENCH returned=\(errors.count)/\(rows.count) kcalMAE=\(mean(errors)) massMAE=\(mean(massErrors)) paired=\(paired.count) old=\(mean(baseline)) new=\(mean(paired))")
+        XCTAssertEqual(rows.count, 64)
+        XCTAssertGreaterThanOrEqual(errors.count, 48)
+        XCTAssertGreaterThanOrEqual(paired.count, 26)
+        XCTAssertLessThan(mean(errors), 95)
+        XCTAssertLessThan(mean(massErrors), 70)
+        XCTAssertLessThan(mean(paired), mean(baseline))
     }
     @MainActor
     func testAutomaticPhotoRegistration() async throws {

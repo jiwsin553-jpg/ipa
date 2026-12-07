@@ -6,6 +6,7 @@ enum FoodBasis: String, Codable, CaseIterable, Identifiable {
 }
 
 enum FoodSource: String, Codable {
+    case photo = "NutriConsistNet V2 · estimativa visual"
     case taco = "TACO · NEPA/UNICAMP", openFoodFacts = "Open Food Facts · ODbL", manual = "Cadastro pessoal"
 }
 
@@ -56,6 +57,7 @@ struct MealEntry: Codable, Identifiable {
     var amount: Double
     var baseAmount: Double
     var unit: String
+    var recognizedFoodNames: [String]? = nil
     var total: Nutrients { food.nutrients.scaled(baseAmount / 100) }
 
     init?(food: FoodItem, amount: Double, unit: String) {

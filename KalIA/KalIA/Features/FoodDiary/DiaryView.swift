@@ -27,6 +27,9 @@ struct DiaryView: View {
                     ForEach(meal.entries) { entry in
                         VStack(alignment: .leading, spacing: 3) {
                             LabeledContent(entry.food.name, value: "\(entry.amount.display) \(entry.unit)")
+                            if let names = entry.recognizedFoodNames, !names.isEmpty {
+                                Text(names.joined(separator: " · ")).font(.footnote).foregroundStyle(.secondary)
+                            }
                             NutritionLine(total: entry.total)
                         }
                     }
@@ -71,7 +74,10 @@ struct MealEditor: View {
                 ForEach(draft.entries) { entry in
                     Button { editing = entry } label: {
                         VStack(alignment: .leading, spacing: 4) {
-                            LabeledContent(entry.food.name, value: "\(entry.amount.display) \(entry.unit)").foregroundStyle(.primary)
+                            LabeledContent(entry.food.name, value: "\(entry.amount.display) \(entry.unit)")
+                            if let names = entry.recognizedFoodNames, !names.isEmpty {
+                                Text(names.joined(separator: " · ")).font(.footnote).foregroundStyle(.secondary)
+                            }
                             NutritionLine(total: entry.total)
                         }
                     }
